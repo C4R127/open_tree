@@ -1,0 +1,57 @@
+import { redondearAbajo } from './numeros';
+import type { Cantos, GrupoPieza, Material, Medidas, Mueble, Parametros, Pieza } from './tipos';
+
+/** Datos ya resueltos con los que trabaja la fórmula de cada mueble. */
+export interface Contexto {
+  mueble: Mueble;
+  parametros: Parametros;
+  /** Medidas exteriores del mueble terminado. */
+  medidas: Medidas;
+  cuerpo: Material;
+  frente: Material;
+  fondo: Material;
+}
+
+export const SIN_CANTO: Cantos = { largo1: 'ninguno', largo2: 'ninguno', ancho1: 'ninguno', ancho2: 'ninguno' };
+/** “D 1 largo” en la especificación. */
+export const DELGADO_1_LARGO: Cantos = { ...SIN_CANTO, largo1: 'delgado' };
+/** “D 1 largo y 1 ancho”. */
+export const DELGADO_LARGO_Y_ANCHO: Cantos = { ...DELGADO_1_LARGO, ancho1: 'delgado' };
+/** “G 4 lados”. */
+export const GRUESO_4_LADOS: Cantos = { largo1: 'grueso', largo2: 'grueso', ancho1: 'grueso', ancho2: 'grueso' };
+
+interface DatosPieza {
+  nombre: string;
+  grupo: GrupoPieza;
+  /** Unidades por mueble. */
+  cantidad: number;
+  largo: number;
+  ancho: number;
+  material: Material;
+  cantos?: Cantos;
+}
+
+const gruesos = (...cantos: Cantos[keyof Cantos][]) => cantos.filter((c) => c === 'grueso').length;
+
+export function crearPieza({ mueble, parametros }: Contexto, datos: DatosPieza): Pieza {
+  const { nombre, material } = datos;
+  const cantos = material.admiteCanto ? (datos.cantos ?? SIN_CANTO) : SIN_CANTO;
+  const largo = redondearAbajo(datos.largo);
+  const ancho = redondearAbajo(datos.ancho);
+  return {
+    id: `${mueble.id}:${nombre}`,
+    muebleId: mueble.id,
+    nombre,
+    grupo: datos.grupo,
+    cantidad: datos.cantidad * mueble.cantidad,
+    final: { largo, ancho, espesor: material.espesor },
+    corte: {
+      // El canto pegado en los lados cortos alarga la pieza; el de los largos la ensancha.
+      largo: redondearAbajo(largo - parametros.cg * gruesos(cantos.ancho1, cantos.ancho2)),
+      ancho: redondearAbajo(ancho - parametros.cg * gruesos(cantos.largo1, cantos.largo2)),
+    },
+    cantos,
+    materialId: material.id,
+    puedeGirar: !material.conVeta,
+  };
+}
