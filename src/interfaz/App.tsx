@@ -70,7 +70,7 @@ export function App() {
               <span key={nombre} className="flex items-center gap-3 px-3 py-2 text-etiqueta text-tinta-2">
                 <Icono nombre={icono} />
                 <span className="flex-1">{nombre}</span>
-                <span className="font-mono text-cifra-chica">Pronto</span>
+                <span title="Próximamente"><Icono nombre="schedule" className="size-4" /><span className="sr-only">Próximamente</span></span>
               </span>
             ))}
           </div>

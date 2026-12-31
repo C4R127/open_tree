@@ -113,7 +113,7 @@ export function CampoMaterial({
         .filter((m) => m === elegido || (m.activo && m.tipo === tipo))
         .map((m) => (
           <option key={m.id} value={m.id}>
-            {nombreMaterial(m)} ({m.plancha.largo}×{m.plancha.ancho}){m.activo ? '' : ' (desactivado)'}
+            {nombreMaterial(m)}{m.activo ? '' : ' (desactivado)'}
           </option>
         ))}
     </CampoLista>

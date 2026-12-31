@@ -146,7 +146,7 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
+      <div className="grid grid-cols-[1fr_96px] gap-3 sm:grid-cols-[1fr_120px]">
         <CampoTexto etiqueta="Nombre del mueble" valor={mueble.nombre} alCambiar={(nombre) => cambiar({ nombre })} />
         <CampoNumero etiqueta="Cantidad" unidad="u." entero esValido={desdeUno} valor={mueble.cantidad} alCambiar={(cantidad) => cambiar({ cantidad })} />
       </div>
@@ -161,7 +161,7 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
               disabled={!disponible}
               aria-pressed={tipo === mueble.tipo}
               onClick={() => tipo !== mueble.tipo && cambiarMueble(cambiarTipo(mueble, tipo))}
-              className={`flex min-h-10 flex-col justify-center rounded-sm border px-3 py-1 text-left text-etiqueta transition-colors disabled:cursor-not-allowed ${
+              className={`${disponible ? 'flex' : 'hidden sm:flex'} min-h-10 flex-col justify-center rounded-sm border px-3 py-1 text-left text-etiqueta transition-colors disabled:cursor-not-allowed ${
                 tipo === mueble.tipo
                   ? 'border-primario bg-primario text-sobre-primario'
                   : disponible

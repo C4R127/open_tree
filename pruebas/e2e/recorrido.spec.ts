@@ -116,7 +116,7 @@ test('agrega un material y lo usa', async ({ page }) => {
   await page.getByLabel('Nombre').fill('Tablero de prueba');
   await page.getByLabel('Espesor', { exact: true }).fill('15');
   await menu(page, /Configurar mueble|Mueble/);
-  await page.getByLabel('Cuerpo', { exact: true }).selectOption({ label: 'Tablero de prueba 15 mm · Blanco (2440×2150)' });
+  await page.getByLabel('Cuerpo', { exact: true }).selectOption({ label: 'Tablero de prueba 15 mm · Blanco' });
   await expect(page.getByRole('table').first()).toContainText('770 × 577');
 });
 

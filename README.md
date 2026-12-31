@@ -1,1 +1,52 @@
-# open_tree
+# Trazado
+
+Web para calcular las piezas de un mueble. Se elige el mueble, se escriben largo, alto y ancho en
+milímetros, y se obtiene la lista de piezas con sus medidas de corte.
+
+Funciona completa en el navegador: los proyectos se guardan en el equipo de quien la usa.
+
+## Estado
+
+| Fase | Contenido | Estado |
+| --- | --- | --- |
+| 1 | Motor: mueble bajo y alto de cocina | Lista |
+| 2 | Pantallas, guardado local, archivo de proyecto y CSV | Lista |
+| 3 | Ropero, estante, cómoda, escritorio y mesa | Pendiente |
+| 4 | Metros de canto y herrajes | Pendiente |
+| 5 | Plano de corte | Pendiente |
+| 6 | Vista 3D | Pendiente |
+| 7 | Cotización y PDF | Pendiente |
+
+Las holguras y descuentos son valores de partida. Antes de producir, fabrica un mueble pequeño con
+estas medidas para confirmarlos en tu taller.
+
+## Uso
+
+Requiere Node 22 o posterior.
+
+```bash
+npm install
+npm run dev      # abrir la web en el equipo
+npm test         # pruebas del cálculo
+npm run e2e      # recorrido en navegador, computadora y celular
+npm run build    # versión para publicar, en dist/
+```
+
+La primera vez, `npm run e2e` necesita el navegador: `npx playwright install chromium`.
+
+## Organización
+
+```text
+src/
+  motor/        fórmulas y validaciones; funciones puras, sin interfaz
+  catalogo/     muebles, materiales y parámetros iniciales
+  exportar/     CSV y archivo de proyecto
+  interfaz/     pantallas y componentes
+  almacen.ts    guardado en el navegador (IndexedDB)
+  proyecto.ts   crear, duplicar y cambiar muebles
+pruebas/        cálculo, archivos y recorrido en navegador (e2e/)
+docs/           diseño y plan
+```
+
+Para agregar un mueble: escribe su fórmula en `src/motor`, regístrala en `src/motor/index.ts` y márcalo
+como `disponible` en `src/catalogo/muebles.ts`.

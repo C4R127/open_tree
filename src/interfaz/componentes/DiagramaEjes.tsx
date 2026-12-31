@@ -8,7 +8,7 @@ export function DiagramaEjes({ eje, Li, Pc }: { eje?: Eje; Li?: number; Pc?: num
   return (
     <figure className="esquinas flex flex-col gap-1 p-3">
       <figcaption className="font-mono text-cifra-chica text-tinta-2">EJES · MM</figcaption>
-      <svg viewBox="0 0 190 142" className="mx-auto w-full max-w-60" role="img" aria-label="Largo es el frente de izquierda a derecha, alto es la vertical y ancho es la profundidad">
+      <svg viewBox="0 0 206 142" className="mx-auto w-full max-w-60" role="img" aria-label="Largo es el frente de izquierda a derecha, alto es la vertical y ancho es la profundidad">
         <g stroke="var(--color-tinta)" strokeWidth="1.2" strokeLinejoin="round">
           <path d="M35 40h80v75H35z" fill="var(--color-papel)" />
           <path d="M115 40l30-18v75l-30 18z" fill="var(--color-papel-3)" />

@@ -34,7 +34,7 @@ export const MATERIALES_INICIALES: Material[] = [
     conVeta: true, admiteCanto: true, resisteHumedad: false, densidad: null,
   }),
   ...serie('mdf-blanco', [3], {
-    nombre: 'MDF blanco', color: 'Blanco', tipo: 'fondo', plancha: CHICA,
+    nombre: 'MDF', color: 'Blanco', tipo: 'fondo', plancha: CHICA,
     conVeta: false, admiteCanto: false, resisteHumedad: false, densidad: null,
   }),
   ...serie('melamina-delgada', [6], {

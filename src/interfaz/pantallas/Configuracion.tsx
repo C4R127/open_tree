@@ -13,8 +13,8 @@ type Fila = [clave: keyof Parametros, etiqueta: string, ayuda?: string, unidad?:
 const GRUPOS: [titulo: string, filas: Fila[]][] = [
   ['Holguras del hueco', [
     ['holguraLateral', 'Lateral', 'Por lado'],
-    ['holguraTecho', 'Superior', 'Si llega al techo'],
-    ['holguraSinTecho', 'Superior', 'Si no llega al techo'],
+    ['holguraTecho', 'Arriba, con techo', 'Si llega al techo'],
+    ['holguraSinTecho', 'Arriba, sin techo', 'Si no llega'],
   ]],
   ['Construcción', [
     ['z', 'Zócalo o patas', 'z'],
@@ -29,12 +29,12 @@ const GRUPOS: [titulo: string, filas: Fila[]][] = [
     ['refilado', 'Refilado de la plancha', 'Por lado'],
   ]],
   ['Límites para avisar', [
-    ['frenteCajonMin', 'Frente de cajón mínimo', 'Alto'],
-    ['repisaMax18', 'Repisa máxima', 'Desde 18 mm'],
-    ['repisaMax15', 'Repisa máxima', 'Desde 15 mm'],
-    ['puertaAnchoMax', 'Puerta máxima', 'Ancho'],
-    ['puertaAltoMax', 'Puerta máxima', 'Alto'],
-    ['puertaPesoMax', 'Puerta máxima', 'Peso', 'kg'],
+    ['frenteCajonMin', 'Frente de cajón', 'Alto mín.'],
+    ['repisaMax18', 'Repisa en 18 mm', 'Largo máx.'],
+    ['repisaMax15', 'Repisa en 15 mm', 'Largo máx.'],
+    ['puertaAnchoMax', 'Ancho de puerta', 'Máximo'],
+    ['puertaAltoMax', 'Alto de puerta', 'Máximo'],
+    ['puertaPesoMax', 'Peso de puerta', 'Máximo', 'kg'],
   ]],
 ];
 
