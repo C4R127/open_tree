@@ -40,7 +40,9 @@ export function calcularCasco(ctx: Contexto, { modulos: nm, z, Pc, Pi, repisas }
     ...respaldo.piezas,
   ];
   const datos: Despiece['datos'] = { Li: redondearAbajo(Li), Pc: redondearAbajo(Pc) };
-  return { Li, Hi, Am, despiece: { piezas, avisos: respaldo.avisos, datos } satisfies Despiece };
+  // Piso, techo y zócalo con los dos laterales; piso y techo con cada divisor.
+  const uniones = 6 + 2 * (nm - 1);
+  return { Li, Hi, Am, despiece: { piezas, avisos: respaldo.avisos, datos, uniones } satisfies Despiece };
 }
 
 function calcular(ctx: Contexto): Despiece {

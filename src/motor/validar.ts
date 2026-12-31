@@ -107,8 +107,12 @@ function avisosDeRepisa({ final }: Pieza, p: Parametros): Aviso[] {
     : [];
 }
 
+/** Peso en kg, o `null` si no se conoce la densidad. */
+export const pesoDePieza = ({ largo, ancho, espesor }: Pieza['final'], densidad: number | null): number | null =>
+  densidad === null ? null : (largo * ancho * espesor * densidad) / 1e9;
+
 function avisosDePuerta({ final }: Pieza, densidad: number | null, p: Parametros): Aviso[] {
-  const peso = densidad === null ? 0 : (final.largo * final.ancho * final.espesor * densidad) / 1e9;
+  const peso = pesoDePieza(final, densidad) ?? 0;
   const motivos = [
     final.ancho > p.puertaAnchoMax && `${final.ancho} mm de ancho (máximo ${p.puertaAnchoMax})`,
     final.largo > p.puertaAltoMax && `${final.largo} mm de alto (máximo ${p.puertaAltoMax})`,

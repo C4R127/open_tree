@@ -40,6 +40,8 @@ function calcular(ctx: Contexto): Despiece {
       ...respaldo.avisos,
       avisoFijarPared('El mueble alto', 'se caiga'),
     ],
+    // Piso, techo y listón de colgar, con un lateral en cada extremo.
+    uniones: 6,
     datos: { Li: redondearAbajo(Li), Pc: redondearAbajo(Pc) },
   };
 }

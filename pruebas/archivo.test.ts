@@ -5,12 +5,13 @@ import { configuracion } from './ayudas';
 
 const conf = configuracion({ z: 120 });
 const proyecto = { ...crearProyecto('Casa'), muebles: [crearMueble('bajo'), crearMueble('alto')] };
+const conHerrajes = { ...proyecto, herrajes: { bisagra: 7 } };
 const crudo = () => JSON.parse(escribirArchivo(proyecto, conf));
 const leer = (datos: unknown) => leerArchivo(JSON.stringify(datos));
 
 describe('archivo de proyecto', () => {
   it('devuelve lo mismo que se guardó', () => {
-    expect(leerArchivo(escribirArchivo(proyecto, conf))).toEqual({ proyecto, configuracion: conf });
+    expect(leerArchivo(escribirArchivo(conHerrajes, conf))).toEqual({ proyecto: conHerrajes, configuracion: conf });
   });
   it('reconoce su propia configuración y detecta una distinta', () => {
     const { configuracion: leida } = leerArchivo(escribirArchivo(proyecto, conf));
@@ -19,7 +20,8 @@ describe('archivo de proyecto', () => {
   });
   it('abre los archivos guardados antes de la fase 3', () => {
     const d = crudo();
-    for (const m of d.proyecto.muebles) for (const k of ['modulos', 'sistema', 'columnas', 'tubos', 'cajonera']) delete m.opciones[k];
+    for (const m of d.proyecto.muebles) for (const k of ['modulos', 'sistema', 'columnas', 'tubos', 'cajonera', 'cantos']) delete m.opciones[k];
+    delete d.proyecto.herrajes;
     delete d.configuracion.parametros.techo;
     d.configuracion.materiales = d.configuracion.materiales.filter((m: { tipo: string }) => m.tipo !== 'madera');
     expect(leer(d)).toEqual({ proyecto, configuracion: conf });
@@ -56,6 +58,7 @@ describe('archivo de proyecto', () => {
       delete d.configuracion.materiales[0].plancha;
       return leer(d);
     }],
+    ['cantidad de herraje negativa', () => leer({ ...crudo(), proyecto: { ...crudo().proyecto, herrajes: { bisagra: -1 } } })],
     ['parámetro de texto', () => {
       const d = crudo();
       d.configuracion.parametros.g = '3';

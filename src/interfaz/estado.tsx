@@ -6,7 +6,7 @@ import type { ContenidoArchivo } from '../exportar/archivo';
 import { calcular } from '../motor';
 import type { Configuracion, Mueble, Resultado, TipoMueble } from '../motor/tipos';
 import {
-  completarConfiguracion, completarMueble, crearMueble, crearProyecto, duplicarMueble, nuevoId, type Proyecto,
+  completarConfiguracion, completarProyecto, crearMueble, crearProyecto, duplicarMueble, nuevoId, type Proyecto,
 } from '../proyecto';
 
 export const CONFIGURACION_INICIAL: Configuracion = {
@@ -76,6 +76,18 @@ function crearAcciones(cambiar: (paso: (d: Datos) => Datos) => void) {
         const muebles = siguiente.proyectos.find((p) => p.id === d.proyectoId)?.muebles;
         return { ...siguiente, muebleId: muebles?.at(-1)?.id };
       }),
+    /** Sin cantidad, vuelve a la sugerida. */
+    cambiarHerraje: (id: string, cantidad?: number) =>
+      cambiar(
+        enProyecto((p) => {
+          const { [id]: _, ...otros } = p.herrajes;
+          return { ...p, herrajes: cantidad === undefined ? otros : { ...otros, [id]: cantidad } };
+        }),
+      ),
+    restablecerHerrajes: () => cambiar(enProyecto((p) => ({ ...p, herrajes: {} }))),
+    /** Cambia el modo de tapacantos en todos los muebles del proyecto. */
+    cambiarCantos: (cantos: Mueble['opciones']['cantos']) =>
+      cambiar(enProyecto((p) => ({ ...p, muebles: p.muebles.map((m) => ({ ...m, opciones: { ...m.opciones, cantos } })) }))),
     cambiarConfiguracion: (configuracion: Configuracion) => cambiar((d) => ({ ...d, configuracion })),
   };
 }
@@ -114,7 +126,7 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
     };
     leerTodo().then(
       ({ proyectos: guardados, configuracion, proyectoId }) => {
-        const proyectos = guardados.map((p) => ({ ...p, muebles: p.muebles.map(completarMueble) }));
+        const proyectos = guardados.map(completarProyecto);
         const activo = proyectos.find((p) => p.id === proyectoId);
         iniciar({
           proyectos,

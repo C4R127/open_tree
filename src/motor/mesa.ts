@@ -19,6 +19,7 @@ export const MESA: FormulaMueble = {
         crearPieza(ctx, { ...faldon, nombre: 'Faldón corto', largo: A - 2 * v - 2 * s }),
       ],
       avisos: [],
+      uniones: 0,
       datos: {},
     };
   },

@@ -80,6 +80,26 @@ export interface Parametros {
   mesaFaldonEspesor: number;
   /** Lo que sobresale la tapa de la mesa, por lado. */
   mesaVuelo: number;
+  /** Porcentaje de canto que se compra de más. */
+  despunte: number;
+  /** Hasta qué alto (mm) y peso (kg) bastan 2, 3 y 4 bisagras. */
+  bisagra2Alto: number;
+  bisagra2Peso: number;
+  bisagra3Alto: number;
+  bisagra3Peso: number;
+  bisagra4Alto: number;
+  bisagra4Peso: number;
+  tornillosPorUnion: number;
+  soportesPorRepisa: number;
+  soportesPorTubo: number;
+  /** Soportes para colgar cada mueble alto. */
+  soportesColgar: number;
+  /** Patas del mueble bajo, y las que lleva si pasa de `patasLimite`. */
+  patas: number;
+  patasLargo: number;
+  patasLimite: number;
+  /** Ancho de frente desde el que lleva dos jaladores. */
+  jaladorLimite: number;
 }
 
 /** Todo lo que el motor necesita saber además del mueble. */
@@ -114,6 +134,8 @@ export interface Opciones {
   cajonera: boolean;
   /** Solo cuenta si se midió el hueco. */
   llegaAlTecho: boolean;
+  /** `todos` agrega canto delgado a los lados que irían sin canto. */
+  cantos: 'visibles' | 'todos';
 }
 
 export interface Mueble {
@@ -150,9 +172,21 @@ export interface Aviso {
   mensaje: string;
 }
 
+export interface Herraje {
+  /** Igual en dos muebles si se compra como un solo artículo. */
+  id: string;
+  nombre: string;
+  detalle: string;
+  /** Ya incluye la cantidad de muebles. */
+  cantidad: number;
+  unidad: 'u.' | 'pares';
+}
+
 export interface Resultado {
   /** Vacía si hay algún error. */
   piezas: Pieza[];
+  /** Cantidades sugeridas. Vacía si hay algún error. */
+  herrajes: Herraje[];
   avisos: Aviso[];
   /** Medidas del mueble terminado, tras descontar holguras. */
   medidas: Medidas;

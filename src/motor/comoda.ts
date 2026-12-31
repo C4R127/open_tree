@@ -35,6 +35,8 @@ export const COMODA: FormulaMueble = {
         ...respaldo.piezas,
       ],
       avisos: [...respaldo.avisos, avisoFijarPared('La cómoda', 'se vuelque')],
+      // Tapa, piso y zócalo con los dos laterales; tapa y piso con cada divisor.
+      uniones: 6 + 2 * (col - 1),
       datos: { Li: redondearAbajo(Li), Pc: redondearAbajo(Pc) },
     };
     agregarCajones(despiece, ctx, {

@@ -25,6 +25,9 @@ export const ESCRITORIO: FormulaMueble = {
         crearPieza(ctx, { ...delCuerpo, nombre: 'Faldón trasero', cantidad: 1, largo: cajonera ? Li - wc - e : Li, ancho: 300 }),
       ],
       avisos: [],
+      // Faldón entre sus dos apoyos y tapa sobre los laterales. La cajonera suma el apoyo de la tapa
+      // en su divisor y los dos extremos del piso y de la trasera.
+      uniones: cajonera ? 9 : 4,
       datos: { Li: redondearAbajo(Li), Pc: redondearAbajo(Pl) },
     };
     if (!cajonera) return despiece;

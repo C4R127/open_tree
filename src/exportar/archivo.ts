@@ -76,6 +76,7 @@ function leerMueble(valor: unknown): Mueble {
     columnas: campo,
     cajonera: logico,
     llegaAlTecho: logico,
+    cantos: (v) => opcion(v, ['visibles', 'todos']),
   });
   return completarMueble({
     id: texto(m.id),
@@ -144,6 +145,7 @@ export function leerArchivo(contenido: string): ContenidoArchivo {
       nombre: texto(proyecto.nombre),
       modificado: numero(proyecto.modificado),
       muebles: lista(proyecto.muebles).map(leerMueble),
+      herrajes: Object.fromEntries(Object.entries(objeto(proyecto.herrajes ?? {})).map(([id, v]) => [id, numero(v, 0)])),
     },
     configuracion: leerConfiguracion(datos.configuracion),
   };

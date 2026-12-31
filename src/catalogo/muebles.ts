@@ -22,6 +22,7 @@ const OPCIONES: Opciones = {
   columnas: 1,
   cajonera: true,
   llegaAlTecho: false,
+  cantos: 'visibles',
 };
 
 const TABLERO = { cuerpo: 'mdp-blanco-18', frente: 'mdp-blanco-18', fondo: 'mdf-blanco-3' };

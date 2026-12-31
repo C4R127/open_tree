@@ -4,6 +4,7 @@ import { COMODA } from './comoda';
 import type { FormulaMueble } from './despiece';
 import { ESCRITORIO } from './escritorio';
 import { ESTANTE } from './estante';
+import { calcularHerrajes } from './herrajes';
 import { medidasDelMueble } from './medidas';
 import { MESA } from './mesa';
 import type { Contexto } from './piezas';
@@ -24,7 +25,7 @@ const FORMULAS: Record<TipoMueble, FormulaMueble> = {
 /** Calcula las piezas de un mueble. Función pura: no guarda ni modifica nada. */
 export function calcular(mueble: Mueble, { parametros, materiales }: Configuracion): Resultado {
   const medidas = medidasDelMueble(mueble, parametros);
-  const fallo = (avisos: Aviso[]): Resultado => ({ piezas: [], avisos, medidas, datos: {} });
+  const fallo = (avisos: Aviso[]): Resultado => ({ piezas: [], herrajes: [], avisos, medidas, datos: {} });
   const formula = FORMULAS[mueble.tipo];
 
   // Se validan las medidas del mueble terminado: un hueco menor que sus holguras tampoco vale.
@@ -45,8 +46,10 @@ export function calcular(mueble: Mueble, { parametros, materiales }: Configuraci
   if ((cuerpo.tipo === 'madera') !== esMesa) return fallo([errorMaterialNoSirve(esMesa)]);
 
   const ctx: Contexto = { mueble, parametros, medidas, cuerpo, frente, fondo };
-  const { piezas, avisos, datos } = formula.calcular(ctx);
+  const despiece = formula.calcular(ctx);
+  const { piezas, avisos, datos } = despiece;
   const todos = [...avisos, ...validarPiezas(piezas, ctx)];
   const hayError = todos.some((a) => a.nivel === 'error');
-  return { piezas: hayError ? [] : piezas, avisos: todos, medidas, datos };
+  if (hayError) return { ...fallo(todos), datos };
+  return { piezas, herrajes: calcularHerrajes(ctx, despiece), avisos: todos, medidas, datos };
 }

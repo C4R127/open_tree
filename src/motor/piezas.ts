@@ -39,9 +39,19 @@ interface DatosPieza {
 
 const gruesos = (...cantos: Cantos[keyof Cantos][]) => cantos.filter((c) => c === 'grueso').length;
 
+function cantosDe(mueble: Mueble, material: Material, visibles: Cantos): Cantos {
+  if (!material.admiteCanto) return SIN_CANTO;
+  if (mueble.opciones.cantos !== 'todos' || material.tipo === 'fondo') return visibles;
+  const completo = (canto: Cantos[keyof Cantos]) => (canto === 'ninguno' ? 'delgado' : canto);
+  return {
+    largo1: completo(visibles.largo1), largo2: completo(visibles.largo2),
+    ancho1: completo(visibles.ancho1), ancho2: completo(visibles.ancho2),
+  };
+}
+
 export function crearPieza({ mueble, parametros }: Contexto, datos: DatosPieza): Pieza {
   const { nombre, material } = datos;
-  const cantos = material.admiteCanto ? (datos.cantos ?? SIN_CANTO) : SIN_CANTO;
+  const cantos = cantosDe(mueble, material, datos.cantos ?? SIN_CANTO);
   const largo = redondearAbajo(datos.largo);
   const ancho = redondearAbajo(datos.ancho);
   return {

@@ -33,6 +33,21 @@ export const PARAMETROS_INICIALES: Parametros = {
   mesaFaldonAlto: 100,
   mesaFaldonEspesor: 20,
   mesaVuelo: 30,
+  despunte: 10,
+  bisagra2Alto: 900,
+  bisagra2Peso: 9,
+  bisagra3Alto: 1600,
+  bisagra3Peso: 13,
+  bisagra4Alto: 2000,
+  bisagra4Peso: 17,
+  tornillosPorUnion: 3,
+  soportesPorRepisa: 4,
+  soportesPorTubo: 2,
+  soportesColgar: 2,
+  patas: 4,
+  patasLargo: 6,
+  patasLimite: 900,
+  jaladorLimite: 800,
 };
 
 /** Largos de corredera del catálogo. */

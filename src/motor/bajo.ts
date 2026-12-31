@@ -33,6 +33,8 @@ function calcular(ctx: Contexto): Despiece {
       crearPieza(ctx, { ...delCuerpo, nombre: 'Zócalo', cantidad: 1, largo: L, ancho: z - 2 }),
     ],
     avisos: respaldo.avisos,
+    // Piso y dos amarres, con un lateral en cada extremo. El zócalo va clipado a las patas.
+    uniones: 6,
     datos: { Li: redondearAbajo(Li), Pc: redondearAbajo(Pc) },
   };
 
