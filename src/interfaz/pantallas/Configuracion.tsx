@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MATERIALES_INICIALES } from '../../catalogo/materiales';
 import { PARAMETROS_INICIALES } from '../../catalogo/parametros';
+import { esCantidadValida } from '../../motor/numeros';
 import type { Material, Parametros } from '../../motor/tipos';
 import { nuevoId } from '../../proyecto';
 import { CampoLista, CampoNumero, CampoTexto, Casilla, nombreMaterial } from '../componentes/campos';
@@ -28,6 +29,7 @@ const GRUPOS: [titulo: string, filas: Fila[]][] = [
     ['cg', 'Canto grueso', 'cg'],
     ['cd', 'Canto delgado', 'cd'],
     ['refilado', 'Refilado de la plancha', 'Por lado'],
+    ['despunte', 'Despunte de canto', 'Compra de más', '%'],
   ]],
   ['Límites para avisar', [
     ['frenteCajonMin', 'Frente de cajón', 'Alto mín.'],
@@ -45,6 +47,24 @@ const GRUPOS: [titulo: string, filas: Fila[]][] = [
     ['corredizaAlto', 'Descuento de alto', 'Según el kit'],
     ['corredizaTraslape', 'Traslape de hojas', 'Según el kit'],
   ]],
+  ['Bisagras por puerta', [
+    ['bisagra2Alto', '2 bisagras', 'Alto hasta'],
+    ['bisagra2Peso', '2 bisagras', 'Peso hasta', 'kg'],
+    ['bisagra3Alto', '3 bisagras', 'Alto hasta'],
+    ['bisagra3Peso', '3 bisagras', 'Peso hasta', 'kg'],
+    ['bisagra4Alto', '4 bisagras', 'Alto hasta'],
+    ['bisagra4Peso', '4 bisagras', 'Peso hasta', 'kg'],
+  ]],
+  ['Herrajes', [
+    ['tornillosPorUnion', 'Tornillos', 'Por unión', 'u.'],
+    ['jaladorLimite', 'Dos jaladores', 'Frente desde'],
+    ['soportesPorRepisa', 'Soportes', 'Por repisa', 'u.'],
+    ['soportesPorTubo', 'Soportes', 'Por tubo', 'u.'],
+    ['patas', 'Patas', 'Por mueble bajo', 'u.'],
+    ['patasLargo', 'Patas si es largo', 'Mueble bajo', 'u.'],
+    ['patasLimite', 'Es largo desde', 'Mueble bajo'],
+    ['soportesColgar', 'Soportes', 'Por mueble alto', 'u.'],
+  ]],
   ['Escritorio y mesa', [
     ['cajoneraLargo', 'Largo de cajonera', 'wc, interior'],
     ['cajoneraAlto', 'Alto de cajonera', 'hj'],
@@ -56,6 +76,7 @@ const GRUPOS: [titulo: string, filas: Fila[]][] = [
 ];
 
 const desdeCero = (v: number) => v >= 0;
+const enteroDesdeCero = (v: number) => esCantidadValida(v, 0);
 const USOS: Record<Material['tipo'], string> = { tablero: 'Tablero', fondo: 'Fondo', madera: 'Madera' };
 const PLANCHA = { largo: 2440, ancho: 2150 };
 
@@ -100,7 +121,8 @@ export function PantallaConfiguracion() {
                     ayuda={ayuda}
                     unidad={unidad}
                     soloValidos
-                    esValido={desdeCero}
+                    entero={unidad === 'u.'}
+                    esValido={unidad === 'u.' ? enteroDesdeCero : desdeCero}
                     valor={parametros[clave]}
                     alCambiar={(valor) => cambiarConfiguracion({ ...configuracion, parametros: { ...parametros, [clave]: valor } })}
                   />

@@ -177,7 +177,7 @@ test('eliminar pide confirmación', async ({ page }) => {
 
 test('ninguna pantalla se desborda a lo ancho', async ({ page }) => {
   await empezar(page);
-  for (const pantalla of ['inicio', 'configurar', 'piezas', 'configuracion']) {
+  for (const pantalla of ['inicio', 'configurar', 'piezas', 'herrajes', 'configuracion']) {
     await page.goto(`/#${pantalla}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -262,4 +262,58 @@ test('abre lo que se guardó con la versión anterior', async ({ page }) => {
   await expect(page.getByLabel('Cuerpo', { exact: true }).locator('option:checked')).toHaveText('Mi melamina 18 mm · Blanco');
   await page.getByRole('button', { name: 'Mesa', exact: true }).click();
   await expect(page.getByRole('table').first()).toContainText('725 × 70');
+});
+
+test('herrajes: suma el proyecto, guarda las cantidades cambiadas y exporta', async ({ page }) => {
+  await empezar(page, 'Ropero');
+  await page.getByRole('button', { name: 'Agregar mueble' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Bajo de cocina' }).click();
+  await menu(page, /Herrajes/);
+
+  // Ropero 28.234 + bajo 4.616 = 32.85 m netos; con 10 % son 36.14 m.
+  await expect(page.getByRole('row', { name: /Grueso/ })).toContainText('32.85 m');
+  await expect(page.getByRole('row', { name: /Grueso/ })).toContainText('36.14 m');
+  const bisagras = page.getByLabel(/^Cantidad de bisagra/);
+  await expect(bisagras).toHaveValue('24');
+  await expect(page.getByText('5 × 4 = 20')).toBeVisible();
+
+  await bisagras.fill('30');
+  await expect(page.getByRole('button', { name: 'Volver a las sugeridas' })).toBeVisible();
+  await bisagras.fill('1.5');
+  await expect(page.getByText('No es un valor válido. Se sigue usando 30.')).toBeVisible();
+  await bisagras.blur();
+  await page.reload();
+  await expect(bisagras).toHaveValue('30');
+
+  const descarga = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar lista' }).click();
+  const archivo = await descarga;
+  expect(archivo.suggestedFilename()).toBe('proyecto-1-compra.csv');
+  const csv = await readFile(await archivo.path(), 'utf8');
+  expect(csv).toContain('Bisagra,Cazoleta de 35 mm,30,u.');
+  expect(csv).toContain('Canto grueso 2 mm,Blanco,36.14,m');
+
+  await page.getByRole('button', { name: 'Volver a las sugeridas' }).click();
+  await expect(bisagras).toHaveValue('24');
+});
+
+test('herrajes: el modo de tapacantos vale para todo el proyecto', async ({ page }) => {
+  await empezar(page);
+  await menu(page, /Herrajes/);
+  await expect(page.getByRole('row', { name: /Delgado/ })).toContainText('5.91 m');
+  await page.getByRole('button', { name: 'Todos los cantos' }).click();
+  await expect(page.getByRole('row', { name: /Delgado/ })).toContainText('17.51 m');
+  await menu(page, /Configurar mueble|Mueble/);
+  await expect(page.getByLabel('Tapacantos', { exact: true })).toHaveValue('todos');
+});
+
+test('herrajes: avisa si un mueble con errores queda fuera, y si no hay nada que comprar', async ({ page }) => {
+  await empezar(page, 'Mesa');
+  await menu(page, /Herrajes/);
+  await expect(page.getByText('no llevan cantos ni herrajes')).toBeVisible();
+  await menu(page, /Configurar mueble|Mueble/);
+  await page.getByLabel('Largo (L)').fill('');
+  await menu(page, /Herrajes/);
+  await expect(page.getByText('Lista incompleta: «Mesa»')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Exportar lista' })).toBeDisabled();
 });

@@ -12,7 +12,7 @@ Funciona completa en el navegador: los proyectos se guardan en el equipo de quie
 | 1 | Motor: mueble bajo y alto de cocina | Lista |
 | 2 | Pantallas, guardado local, archivo de proyecto y CSV | Lista |
 | 3 | Ropero, estante, cómoda, escritorio y mesa | Lista |
-| 4 | Metros de canto y herrajes | Pendiente |
+| 4 | Metros de canto y herrajes | Lista |
 | 5 | Plano de corte | Pendiente |
 | 6 | Vista 3D | Pendiente |
 | 7 | Cotización y PDF | Pendiente |

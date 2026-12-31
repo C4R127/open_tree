@@ -4,6 +4,7 @@ import type { NombreIcono } from './componentes/iconos';
 import { useEstado } from './estado';
 import { PantallaConfiguracion } from './pantallas/Configuracion';
 import { PantallaConfigurar } from './pantallas/Configurar';
+import { PantallaHerrajes } from './pantallas/Herrajes';
 import { PantallaInicio } from './pantallas/Inicio';
 import { PantallaPiezas } from './pantallas/Piezas';
 import { usePantalla, type Pantalla } from './ruta';
@@ -13,12 +14,12 @@ const MENU: { pantalla: Pantalla; nombre: string; corto: string; icono: NombreIc
   { pantalla: 'inicio', nombre: 'Inicio', corto: 'Inicio', icono: 'home' },
   { pantalla: 'configurar', nombre: 'Configurar mueble', corto: 'Mueble', icono: 'tune' },
   { pantalla: 'piezas', nombre: 'Piezas', corto: 'Piezas', icono: 'table_rows' },
+  { pantalla: 'herrajes', nombre: 'Herrajes y cantos', corto: 'Herrajes', icono: 'hardware' },
   { pantalla: 'configuracion', nombre: 'Configuración', corto: 'Ajustes', icono: 'settings' },
 ];
 
 const PENDIENTES: { nombre: string; icono: NombreIcono }[] = [
   { nombre: 'Plano de corte', icono: 'dashboard' },
-  { nombre: 'Herrajes y cantos', icono: 'hardware' },
   { nombre: 'Cotización', icono: 'receipt_long' },
 ];
 
@@ -26,6 +27,7 @@ const CONTENIDO: Record<Pantalla, () => React.ReactNode> = {
   inicio: PantallaInicio,
   configurar: PantallaConfigurar,
   piezas: PantallaPiezas,
+  herrajes: PantallaHerrajes,
   configuracion: PantallaConfiguracion,
 };
 
@@ -75,7 +77,7 @@ export function App() {
             ))}
           </div>
           <div className="flex flex-col gap-1 border-t border-linea pt-4">
-            {enlace(MENU[3]!)}
+            {MENU.filter((m) => m.pantalla === 'configuracion').map(enlace)}
             <span className="px-3 text-chico text-tinta-2">{guarda ? 'Se guarda en este equipo' : 'Sin guardar'}</span>
           </div>
         </nav>
@@ -102,7 +104,7 @@ export function App() {
       </main>
 
       {/* Menú inferior en celular */}
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden">
         {MENU.map(({ pantalla: destino, corto, icono }) => (
           <a
             key={destino}

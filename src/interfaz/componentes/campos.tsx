@@ -5,10 +5,12 @@ import { leerNumero } from '../numero';
 interface PropsEtiqueta {
   etiqueta: string;
   ayuda?: string;
+  /** Solo para lector de pantalla: en una tabla, la fila ya dice qué es. */
+  etiquetaOculta?: boolean;
 }
 
-const Etiqueta = ({ etiqueta, ayuda, id }: PropsEtiqueta & { id: string }) => (
-  <span className="flex items-baseline justify-between gap-2">
+const Etiqueta = ({ etiqueta, ayuda, etiquetaOculta, id }: PropsEtiqueta & { id: string }) => (
+  <span className={etiquetaOculta ? 'sr-only' : 'flex items-baseline justify-between gap-2'}>
     <label htmlFor={id} className="text-etiqueta">{etiqueta}</label>
     {ayuda && <span className="text-right text-chico text-tinta-2">{ayuda}</span>}
   </span>
@@ -41,7 +43,7 @@ interface PropsNumero extends PropsEtiqueta {
 const aTexto = (valor: number) => (Number.isNaN(valor) ? '' : String(valor));
 
 export function CampoNumero({
-  etiqueta, ayuda, valor, alCambiar, unidad, entero, miles, soloValidos, alEnfocar, esValido = (v) => v > 0,
+  etiqueta, ayuda, etiquetaOculta, valor, alCambiar, unidad, entero, miles, soloValidos, alEnfocar, esValido = (v) => v > 0,
 }: PropsNumero) {
   const id = useId();
   const [texto, setTexto] = useState(aTexto(valor));
@@ -56,7 +58,7 @@ export function CampoNumero({
   const mensaje = soloValidos && !valido;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <Etiqueta id={id} etiqueta={etiqueta} ayuda={ayuda} />
+      <Etiqueta id={id} etiqueta={etiqueta} ayuda={ayuda} etiquetaOculta={etiquetaOculta} />
       <span className="relative flex items-center">
         <input
           id={id}

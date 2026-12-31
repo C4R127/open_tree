@@ -3,6 +3,7 @@ import type { GrupoPieza, Material, Pieza } from '../../motor/tipos';
 import { BotonCsv } from '../componentes/BotonCsv';
 import { CampoLista } from '../componentes/campos';
 import { Icono } from '../componentes/Icono';
+import { ListaIncompleta } from '../componentes/ListaIncompleta';
 import { Avisos, Cabecera, Cifra } from '../componentes/marco';
 import { useEstado } from '../estado';
 import { areaPorMaterial, contar, describirCantos, medida, plural } from '../textos';
@@ -30,7 +31,6 @@ export function PantallaPiezas() {
   const visibles = muebles.filter((m) => alcance === 'todos' || m.mueble.id === alcance);
   const piezas = visibles.flatMap((m) => m.resultado.piezas);
   const conAvisos = visibles.filter((m) => m.resultado.avisos.length > 0);
-  const conError = visibles.filter((m) => m.resultado.avisos.some((a) => a.nivel === 'error'));
   const filtradas = piezas.filter(
     (p) => (grupo === 'todos' || p.grupo === grupo) && sinTildes(p.nombre).includes(sinTildes(busqueda.trim())),
   );
@@ -57,11 +57,7 @@ export function PantallaPiezas() {
         </div>
       )}
 
-      {conError.length > 0 && (
-        <p role="alert" className="rounded-sm border border-error bg-error-suave px-3 py-2 text-sobre-error-suave">
-          Lista incompleta: {conError.map((m) => `«${m.mueble.nombre}»`).join(', ')} tiene errores y sus piezas no aparecen.
-        </p>
-      )}
+      <ListaIncompleta muebles={visibles} falta="sus piezas no aparecen" />
       {conAvisos.map(({ mueble, resultado }) => (
         <section key={mueble.id} aria-label={`Avisos de ${mueble.nombre}`} className="flex flex-col gap-1">
           {varios && <h2 className="text-etiqueta">{mueble.nombre}</h2>}

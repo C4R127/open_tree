@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { esDeCocina, MUEBLES } from '../../catalogo/muebles';
 import { esCantidadValida } from '../../motor/numeros';
+import { metrosDeCanto } from '../../motor/cantos';
 import type { Mueble, Opciones } from '../../motor/tipos';
 import { cambiarTipo } from '../../proyecto';
 import { OpcionesMueble, resumenOpciones, TITULO_OPCIONES } from '../componentes/OpcionesMueble';
 import { BotonCsv } from '../componentes/BotonCsv';
-import { CampoMaterial, CampoNumero, CampoTexto, Casilla, Segmentos } from '../componentes/campos';
+import { CampoLista, CampoMaterial, CampoNumero, CampoTexto, Casilla, Segmentos } from '../componentes/campos';
 import { DiagramaEjes, type Eje } from '../componentes/DiagramaEjes';
 import { Icono } from '../componentes/Icono';
 import { Acordeon, Avisos, Cabecera, Cifra, Confirmar, Dialogo, Marca } from '../componentes/marco';
 import { TarjetasMueble } from '../componentes/TiposMueble';
 import { useEstado, type MuebleCalculado } from '../estado';
-import { areaPorMaterial, contar, medida, plural } from '../textos';
+import { areaPorMaterial, contar, medida, metros, plural } from '../textos';
 import { SinProyecto } from './SinProyecto';
 
 export function PantallaConfigurar() {
@@ -221,6 +222,17 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
           {usaFondo && (
             <CampoMaterial etiqueta="Fondo" tipo="fondo" materiales={materiales} valor={mueble.materiales.fondo} alCambiar={(id) => material({ fondo: id })} />
           )}
+          {!esMesa && (
+            <CampoLista
+              etiqueta="Tapacantos"
+              ayuda={esDeCocina(mueble.tipo) ? 'En cocina conviene en todos' : undefined}
+              valor={opciones.cantos}
+              alCambiar={(cantos) => opcion({ cantos: cantos as Opciones['cantos'] })}
+            >
+              <option value="visibles">Solo cantos visibles</option>
+              <option value="todos">Todos los cantos, frena la humedad</option>
+            </CampoLista>
+          )}
         </div>
         {esDeCocina(mueble.tipo) && cuerpo && !cuerpo.resisteHumedad && paraHumedad && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-chico text-tinta-2">
@@ -267,6 +279,9 @@ function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
             {datos.corredera && <Cifra etiqueta="Corredera" valor={`${datos.corredera} mm`} detalle="1 par por cajón" />}
             {datos.tubo && <Cifra etiqueta="Tubo de colgar" valor={`${datos.tubo.largo} mm`} detalle={plural(datos.tubo.cantidad, 'unidad', 'unidades')} />}
             {datos.luz && <Cifra etiqueta="Luz entre repisas" valor={`${datos.luz} mm`} />}
+            {metrosDeCanto(piezas, configuracion).map((c) => (
+              <Cifra key={`${c.canto}${c.color}`} etiqueta={`Canto ${c.canto} ${c.color.toLowerCase()}`} valor={metros(c.compra)} detalle={`+${configuracion.parametros.despunte} %`} />
+            ))}
             {areaPorMaterial(piezas).map(({ clave, materialId, espesor, area }) => {
               const m = configuracion.materiales.find((x) => x.id === materialId);
               return <Cifra key={clave} etiqueta={`${m?.nombre} ${espesor} mm`} valor={`${area.toFixed(2)} m²`} detalle={m?.color} />;
@@ -296,7 +311,7 @@ function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
       )}
       <p className="flex gap-2 text-chico text-tinta-2">
         <Icono nombre="schedule" className="mt-px size-4" />
-        La vista 3D, el número de planchas y los herrajes llegarán en las próximas fases.
+        La vista 3D y el número de planchas llegarán en las próximas fases.
       </p>
     </section>
   );

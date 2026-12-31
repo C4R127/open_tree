@@ -2,8 +2,7 @@ import { generarCsv } from '../../exportar/csv';
 import { descargar, nombreArchivo } from '../descargar';
 import { useEstado, type MuebleCalculado } from '../estado';
 import { Icono } from './Icono';
-
-const tieneError = ({ resultado }: MuebleCalculado) => resultado.avisos.some((a) => a.nivel === 'error');
+import { tieneError } from './ListaIncompleta';
 
 /** No exporta si algún mueble tiene errores: al archivo le faltarían piezas sin que se note. */
 export function BotonCsv({ muebles, nombre }: { muebles: MuebleCalculado[]; nombre: string }) {
