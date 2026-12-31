@@ -3,11 +3,13 @@ import { borrarProyecto, guardarAjuste, guardarProyecto, leerTodo } from '../alm
 import { MATERIALES_INICIALES } from '../catalogo/materiales';
 import { PARAMETROS_INICIALES } from '../catalogo/parametros';
 import type { ContenidoArchivo } from '../exportar/archivo';
+import type { Plano } from '../corte/optimizador';
 import { calcular } from '../motor';
 import type { Configuracion, Mueble, Resultado, TipoMueble } from '../motor/tipos';
 import {
   completarConfiguracion, completarProyecto, crearMueble, crearProyecto, duplicarMueble, nuevoId, type Proyecto,
 } from '../proyecto';
+import { usePlano } from './usePlano';
 
 export const CONFIGURACION_INICIAL: Configuracion = {
   parametros: PARAMETROS_INICIALES,
@@ -100,6 +102,9 @@ type Estado = ReturnType<typeof crearAcciones> & {
   muebles: MuebleCalculado[];
   /** Mueble que se está configurando. */
   actual?: MuebleCalculado;
+  plano: Plano;
+  /** El plano mostrado es de antes del último cambio. */
+  calculando: boolean;
   /** Falso si el navegador no deja guardar. */
   guarda: boolean;
 };
@@ -173,6 +178,15 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
     [proyecto, configuracion],
   );
 
+  const solicitud = useMemo(
+    () => ({
+      muebles: muebles.map(({ mueble, resultado }) => ({ nombre: mueble.nombre, piezas: resultado.piezas })),
+      configuracion: configuracion ?? CONFIGURACION_INICIAL,
+    }),
+    [muebles, configuracion],
+  );
+  const { plano, calculando } = usePlano(solicitud);
+
   if (!datos) return null;
   return (
     <ContextoEstado
@@ -183,6 +197,8 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
         proyecto,
         muebles,
         actual: muebles.find((m) => m.mueble.id === datos.muebleId) ?? muebles[0],
+        plano,
+        calculando,
         guarda,
       }}
     >

@@ -64,3 +64,10 @@ export const MUEBLES: FichaMueble[] = [
 export const fichaDe = (tipo: TipoMueble): FichaMueble => MUEBLES.find((m) => m.tipo === tipo)!;
 
 export const esDeCocina = (tipo: TipoMueble): boolean => tipo === 'bajo' || tipo === 'alto';
+
+export function tieneCajones({ tipo, opciones: o }: Mueble): boolean {
+  if (tipo === 'bajo') return o.frente === 'cajones';
+  if (tipo === 'ropero') return o.cajones > 0;
+  if (tipo === 'escritorio') return o.cajonera;
+  return tipo === 'comoda';
+}

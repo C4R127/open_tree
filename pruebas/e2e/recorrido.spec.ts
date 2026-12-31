@@ -177,7 +177,7 @@ test('eliminar pide confirmación', async ({ page }) => {
 
 test('ninguna pantalla se desborda a lo ancho', async ({ page }) => {
   await empezar(page);
-  for (const pantalla of ['inicio', 'configurar', 'piezas', 'herrajes', 'configuracion']) {
+  for (const pantalla of ['inicio', 'configurar', 'piezas', 'plano', 'herrajes', 'configuracion']) {
     await page.goto(`/#${pantalla}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -316,4 +316,64 @@ test('herrajes: avisa si un mueble con errores queda fuera, y si no hay nada que
   await menu(page, /Herrajes/);
   await expect(page.getByText('Lista incompleta: «Mesa»')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Exportar lista' })).toBeDisabled();
+});
+
+test('plano: dibuja el ropero en 3 planchas de 18 mm y 3 de fondo', async ({ page }) => {
+  await empezar(page, 'Ropero');
+  await menu(page, /Plano/);
+  await expect(page.getByRole('article').filter({ hasText: 'Melamina MDP Blanco 18 mm' })).toContainText('3 planchas81.8 % usado');
+  await expect(page.getByRole('article').filter({ hasText: 'MDF Blanco 3 mm' })).toContainText('3 planchas');
+
+  // Entre las tres planchas están las 27 piezas de tablero, y el dibujo coincide con la lista.
+  let piezas = 0;
+  for (const n of [1, 2, 3]) {
+    await page.getByRole('button', { name: new RegExp(`^Plancha ${n} `) }).click();
+    const enLista = await page.locator('aside li button').count();
+    expect(await page.locator('figure svg g:has(> title)').count()).toBe(enLista);
+    piezas += enLista;
+  }
+  expect(piezas).toBe(27);
+
+  await page.locator('aside li button').first().click();
+  await expect(page.getByRole('region', { name: 'Pieza elegida' })).toContainText('Medida de corte');
+  await page.getByRole('button', { name: /MDF Blanco 3 mm/ }).click();
+  await expect(page.locator('figcaption')).toContainText('Plancha 1 de 3 · 2440 × 1220 mm');
+});
+
+test('plano: se actualiza con cada cambio y avisa lo que queda fuera', async ({ page }) => {
+  await empezar(page);
+  await page.getByLabel('Cantidad').fill('10');
+  await menu(page, /Plano/);
+  const tablero = page.getByRole('article').filter({ hasText: 'Melamina MDP Blanco 18 mm' });
+  await expect(tablero).not.toContainText('1 plancha');
+  await menu(page, /Configurar mueble|Mueble/);
+  await page.getByLabel('Cantidad').fill('1');
+  await page.getByRole('button', { name: 'Agregar mueble' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Mesa' }).click();
+  await menu(page, /Plano/);
+  await expect(tablero).toContainText('1 plancha');
+  await expect(page.getByText('9 piezas de madera maciza no aparecen aquí')).toBeVisible();
+});
+
+test('plano: funciona aunque el navegador no permita trabajadores', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Worker = class {
+      constructor() {
+        throw new Error('bloqueado');
+      }
+    } as unknown as typeof Worker;
+  });
+  await empezar(page, 'Ropero');
+  await menu(page, /Plano/);
+  await expect(page.getByRole('article').filter({ hasText: 'Melamina MDP Blanco 18 mm' })).toContainText('3 planchas');
+});
+
+test('la veta de los cajones se elige solo si el frente tiene veta', async ({ page }) => {
+  await empezar(page, 'Cómoda');
+  await expect(page.getByLabel('Veta en frentes de cajón')).toBeHidden();
+  await page.getByLabel('Puertas y frentes').selectOption('mdp-roble-18');
+  await page.getByLabel('Veta en frentes de cajón').selectOption('vertical');
+  await menu(page, /Plano/);
+  await page.getByRole('button', { name: /Melamina MDP Roble/ }).click();
+  await expect(page.locator('figure')).toContainText('las piezas no se giran');
 });

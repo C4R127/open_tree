@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { esDeCocina, MUEBLES } from '../../catalogo/muebles';
+import { esDeCocina, MUEBLES, tieneCajones } from '../../catalogo/muebles';
 import { esCantidadValida } from '../../motor/numeros';
 import { metrosDeCanto } from '../../motor/cantos';
 import type { Mueble, Opciones } from '../../motor/tipos';
@@ -233,6 +233,16 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
               <option value="todos">Todos los cantos, frena la humedad</option>
             </CampoLista>
           )}
+          {usaFrente && tieneCajones(mueble) && materiales.find((m) => m.id === idFrente)?.conVeta && (
+            <CampoLista
+              etiqueta="Veta en frentes de cajón"
+              valor={opciones.vetaCajones}
+              alCambiar={(vetaCajones) => opcion({ vetaCajones: vetaCajones as Opciones['vetaCajones'] })}
+            >
+              <option value="horizontal">Horizontal</option>
+              <option value="vertical">Vertical</option>
+            </CampoLista>
+          )}
         </div>
         {esDeCocina(mueble.tipo) && cuerpo && !cuerpo.resisteHumedad && paraHumedad && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-chico text-tinta-2">
@@ -311,7 +321,7 @@ function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
       )}
       <p className="flex gap-2 text-chico text-tinta-2">
         <Icono nombre="schedule" className="mt-px size-4" />
-        La vista 3D y el número de planchas llegarán en las próximas fases.
+        La vista 3D llegará en una próxima fase.
       </p>
     </section>
   );

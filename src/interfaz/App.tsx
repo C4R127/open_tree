@@ -7,6 +7,7 @@ import { PantallaConfigurar } from './pantallas/Configurar';
 import { PantallaHerrajes } from './pantallas/Herrajes';
 import { PantallaInicio } from './pantallas/Inicio';
 import { PantallaPiezas } from './pantallas/Piezas';
+import { PantallaPlano } from './pantallas/Plano';
 import { usePantalla, type Pantalla } from './ruta';
 import { contar, plural } from './textos';
 
@@ -14,12 +15,12 @@ const MENU: { pantalla: Pantalla; nombre: string; corto: string; icono: NombreIc
   { pantalla: 'inicio', nombre: 'Inicio', corto: 'Inicio', icono: 'home' },
   { pantalla: 'configurar', nombre: 'Configurar mueble', corto: 'Mueble', icono: 'tune' },
   { pantalla: 'piezas', nombre: 'Piezas', corto: 'Piezas', icono: 'table_rows' },
+  { pantalla: 'plano', nombre: 'Plano de corte', corto: 'Plano', icono: 'dashboard' },
   { pantalla: 'herrajes', nombre: 'Herrajes y cantos', corto: 'Herrajes', icono: 'hardware' },
   { pantalla: 'configuracion', nombre: 'Configuración', corto: 'Ajustes', icono: 'settings' },
 ];
 
 const PENDIENTES: { nombre: string; icono: NombreIcono }[] = [
-  { nombre: 'Plano de corte', icono: 'dashboard' },
   { nombre: 'Cotización', icono: 'receipt_long' },
 ];
 
@@ -27,13 +28,15 @@ const CONTENIDO: Record<Pantalla, () => React.ReactNode> = {
   inicio: PantallaInicio,
   configurar: PantallaConfigurar,
   piezas: PantallaPiezas,
+  plano: PantallaPlano,
   herrajes: PantallaHerrajes,
   configuracion: PantallaConfiguracion,
 };
 
 export function App() {
   const pantalla = usePantalla();
-  const { proyecto, muebles, guarda } = useEstado();
+  const { proyecto, muebles, plano, guarda } = useEstado();
+  const planchas = plano.grupos.reduce((suma, g) => suma + g.planchas.length, 0);
   const Contenido = CONTENIDO[pantalla];
   const total = contar(muebles.flatMap((m) => m.resultado.piezas));
 
@@ -54,6 +57,7 @@ export function App() {
       <Icono nombre={icono} />
       <span className="flex-1">{nombre}</span>
       {destino === 'piezas' && total > 0 && <span className="font-mono text-cifra-chica tabular-nums">{total}</span>}
+      {destino === 'plano' && planchas > 0 && <span className="font-mono text-cifra-chica tabular-nums">{planchas} pl.</span>}
     </a>
   );
 
@@ -104,7 +108,7 @@ export function App() {
       </main>
 
       {/* Menú inferior en celular */}
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden">
         {MENU.map(({ pantalla: destino, corto, icono }) => (
           <a
             key={destino}
@@ -115,10 +119,7 @@ export function App() {
             }`}
           >
             <Icono nombre={icono} className="size-[22px]" />
-            <span>
-              {corto}
-              {destino === 'piezas' && total > 0 && <span className="font-mono tabular-nums"> {total}</span>}
-            </span>
+            {corto}
           </a>
         ))}
       </nav>

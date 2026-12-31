@@ -29,6 +29,8 @@ const GRUPOS: [titulo: string, filas: Fila[]][] = [
     ['cg', 'Canto grueso', 'cg'],
     ['cd', 'Canto delgado', 'cd'],
     ['refilado', 'Refilado de la plancha', 'Por lado'],
+    ['disco', 'Espesor del disco', 'Por corte'],
+    ['retazoMin', 'Retazo útil', 'Lado mínimo'],
     ['despunte', 'Despunte de canto', 'Compra de más', '%'],
   ]],
   ['Límites para avisar', [

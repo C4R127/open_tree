@@ -13,7 +13,7 @@ Funciona completa en el navegador: los proyectos se guardan en el equipo de quie
 | 2 | Pantallas, guardado local, archivo de proyecto y CSV | Lista |
 | 3 | Ropero, estante, cómoda, escritorio y mesa | Lista |
 | 4 | Metros de canto y herrajes | Lista |
-| 5 | Plano de corte | Pendiente |
+| 5 | Plano de corte | Lista |
 | 6 | Vista 3D | Pendiente |
 | 7 | Cotización y PDF | Pendiente |
 
@@ -39,6 +39,7 @@ La primera vez, `npm run e2e` necesita el navegador: `npx playwright install chr
 ```text
 src/
   motor/        fórmulas y validaciones; funciones puras, sin interfaz
+  corte/        optimizador del plano de corte, en segundo plano
   catalogo/     muebles, materiales y parámetros iniciales
   exportar/     CSV y archivo de proyecto
   interfaz/     pantallas y componentes
