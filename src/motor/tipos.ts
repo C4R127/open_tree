@@ -55,6 +55,10 @@ export interface Parametros {
   cd: number;
   /** Refilado de la plancha, por lado. */
   refilado: number;
+  /** Espesor del disco de corte. */
+  disco: number;
+  /** Lado mínimo de un retazo para guardarlo. */
+  retazoMin: number;
   frenteCajonMin: number;
   repisaMax18: number;
   repisaMax15: number;
@@ -136,6 +140,8 @@ export interface Opciones {
   llegaAlTecho: boolean;
   /** `todos` agrega canto delgado a los lados que irían sin canto. */
   cantos: 'visibles' | 'todos';
+  /** Hacia dónde corre la veta en los frentes de cajón. */
+  vetaCajones: 'horizontal' | 'vertical';
 }
 
 export interface Mueble {
@@ -163,6 +169,8 @@ export interface Pieza {
   cantos: Cantos;
   materialId: string;
   puedeGirar: boolean;
+  /** Lado de la pieza que sigue la veta de la plancha. */
+  veta: 'largo' | 'ancho';
 }
 
 export interface Aviso {

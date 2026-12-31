@@ -57,7 +57,11 @@ export function agregarCajones(despiece: Despiece, ctx: Contexto, { Wo, cantidad
   }
   const deCaja = { grupo: 'cajones', material: cuerpo, cantos: DELGADO_1_LARGO } as const;
   despiece.piezas.push(
-    crearPieza(ctx, { nombre: frente.nombre, grupo: 'frentes', material: ctx.frente, cantos: GRUESO_4_LADOS, cantidad, largo: frente.largo, ancho: hf }),
+    crearPieza(ctx, {
+      nombre: frente.nombre, grupo: 'frentes', material: ctx.frente, cantos: GRUESO_4_LADOS, cantidad, largo: frente.largo, ancho: hf,
+      // La veta horizontal corre a lo ancho del mueble, que es el largo del frente.
+      veta: ctx.mueble.opciones.vetaCajones === 'vertical' ? 'ancho' : 'largo',
+    }),
     crearPieza(ctx, { ...deCaja, nombre: 'Lateral de cajón', cantidad: 2 * cantidad, largo: caja.Lc, ancho: caja.hb }),
     crearPieza(ctx, { ...deCaja, nombre: 'Frente interior y trasera', cantidad: 2 * cantidad, largo: caja.largoFrente, ancho: caja.hb }),
     crearPieza(ctx, { nombre: 'Fondo de cajón', grupo: 'cajones', cantidad, largo: caja.anchoFondo, ancho: caja.Lc, material: fondo }),

@@ -23,6 +23,7 @@ const OPCIONES: Opciones = {
   cajonera: true,
   llegaAlTecho: false,
   cantos: 'visibles',
+  vetaCajones: 'horizontal',
 };
 
 const TABLERO = { cuerpo: 'mdp-blanco-18', frente: 'mdp-blanco-18', fondo: 'mdf-blanco-3' };

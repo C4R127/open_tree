@@ -35,6 +35,8 @@ interface DatosPieza {
   cantos?: Cantos;
   /** Solo si no es el del material: patas y faldones de la mesa. */
   espesor?: number;
+  /** `largo` si no se indica. */
+  veta?: Pieza['veta'];
 }
 
 const gruesos = (...cantos: Cantos[keyof Cantos][]) => cantos.filter((c) => c === 'grueso').length;
@@ -69,5 +71,6 @@ export function crearPieza({ mueble, parametros }: Contexto, datos: DatosPieza):
     cantos,
     materialId: material.id,
     puedeGirar: !material.conVeta,
+    veta: datos.veta ?? 'largo',
   };
 }

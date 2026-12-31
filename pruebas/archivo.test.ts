@@ -20,7 +20,7 @@ describe('archivo de proyecto', () => {
   });
   it('abre los archivos guardados antes de la fase 3', () => {
     const d = crudo();
-    for (const m of d.proyecto.muebles) for (const k of ['modulos', 'sistema', 'columnas', 'tubos', 'cajonera', 'cantos']) delete m.opciones[k];
+    for (const m of d.proyecto.muebles) for (const k of ['modulos', 'sistema', 'columnas', 'tubos', 'cajonera', 'cantos', 'vetaCajones']) delete m.opciones[k];
     delete d.proyecto.herrajes;
     delete d.configuracion.parametros.techo;
     d.configuracion.materiales = d.configuracion.materiales.filter((m: { tipo: string }) => m.tipo !== 'madera');

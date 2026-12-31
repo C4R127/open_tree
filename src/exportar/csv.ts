@@ -34,7 +34,7 @@ export function generarCsv(muebles: PiezasDeMueble[], { materiales, parametros }
       const material = materiales.find((m) => m.id === p.materialId);
       return [
         mueble.nombre, p.nombre, p.cantidad, p.corte.largo, p.corte.ancho, p.final.espesor,
-        material ? `${material.nombre} ${material.color}` : '', p.puedeGirar ? 'No' : 'Sí',
+        material ? `${material.nombre} ${material.color}` : '', p.puedeGirar ? 'No' : p.veta === 'largo' ? 'A lo largo' : 'A lo ancho',
         textoCanto[p.cantos.largo1], textoCanto[p.cantos.largo2], textoCanto[p.cantos.ancho1], textoCanto[p.cantos.ancho2],
         p.final.largo, p.final.ancho,
       ];

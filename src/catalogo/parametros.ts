@@ -14,6 +14,8 @@ export const PARAMETROS_INICIALES: Parametros = {
   cg: 2,
   cd: 0.45,
   refilado: 10,
+  disco: 4,
+  retazoMin: 300,
   frenteCajonMin: 120,
   repisaMax18: 800,
   repisaMax15: 600,

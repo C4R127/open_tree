@@ -73,7 +73,8 @@ export function validarPiezas(piezas: Pieza[], ctx: Contexto): Aviso[] {
   const avisos: Aviso[] = [];
   for (const pieza of piezas) {
     const material = materialDe(pieza);
-    if (cabeEnPlancha(pieza.corte.largo, pieza.corte.ancho, material, p)) continue;
+    const { largo, ancho } = pieza.corte;
+    if (pieza.veta === 'largo' ? cabeEnPlancha(largo, ancho, material, p) : cabeEnPlancha(ancho, largo, material, p)) continue;
     const util = areaUtil(material, p);
     avisos.push(
       error('pieza-no-cabe', `${pieza.nombre}: no cabe en la plancha`,

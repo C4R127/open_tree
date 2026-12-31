@@ -77,6 +77,7 @@ function leerMueble(valor: unknown): Mueble {
     cajonera: logico,
     llegaAlTecho: logico,
     cantos: (v) => opcion(v, ['visibles', 'todos']),
+    vetaCajones: (v) => opcion(v, ['horizontal', 'vertical']),
   });
   return completarMueble({
     id: texto(m.id),
