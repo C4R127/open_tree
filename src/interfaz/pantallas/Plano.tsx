@@ -128,7 +128,8 @@ export function PantallaPlano() {
                   />
                   <p className="text-chico text-tinta-2">
                     Área útil de {medida(areaUtil(material, p))} mm.{' '}
-                    {material.conVeta ? 'La veta corre de izquierda a derecha y las piezas no se giran.' : 'Sin veta: las piezas pueden girarse.'}
+                    {material.conVeta ? 'La veta corre de izquierda a derecha y las piezas no se giran.' : 'Sin veta: las piezas pueden girarse.'}{' '}
+                    Toca una pieza para ver su nombre y medida.
                   </p>
                 </figure>
               </section>

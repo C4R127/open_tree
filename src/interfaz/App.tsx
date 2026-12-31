@@ -50,7 +50,7 @@ export function App() {
       key={destino}
       href={`#${destino}`}
       aria-current={pantalla === destino ? 'page' : undefined}
-      className={`flex items-center gap-3 rounded-sm px-3 py-2 text-etiqueta transition-colors ${
+      className={`flex items-center gap-2 rounded-sm px-3 py-2 text-etiqueta transition-colors ${
         pantalla === destino ? 'bg-primario text-sobre-primario' : 'text-tinta-2 hover:bg-papel-2 hover:text-tinta'
       }`}
     >
@@ -73,7 +73,7 @@ export function App() {
           <div className="flex flex-col gap-1">
             {MENU.filter((m) => m.pantalla !== 'configuracion').map(enlace)}
             {PENDIENTES.map(({ nombre, icono }) => (
-              <span key={nombre} className="flex items-center gap-3 px-3 py-2 text-etiqueta text-tinta-2">
+              <span key={nombre} className="flex items-center gap-2 px-3 py-2 text-etiqueta text-tinta-2">
                 <Icono nombre={icono} />
                 <span className="flex-1">{nombre}</span>
                 <span title="Próximamente"><Icono nombre="schedule" className="size-4" /><span className="sr-only">Próximamente</span></span>
