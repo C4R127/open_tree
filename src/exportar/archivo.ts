@@ -1,7 +1,7 @@
 import { MUEBLES } from '../catalogo/muebles';
 import { PARAMETROS_INICIALES } from '../catalogo/parametros';
-import type { Configuracion, Material, Mueble, Parametros } from '../motor/tipos';
-import type { Proyecto } from '../proyecto';
+import type { Configuracion, Material, Mueble, Opciones, Parametros } from '../motor/tipos';
+import { completarConfiguracion, completarMueble, type Proyecto } from '../proyecto';
 
 const FORMATO = 'trazado';
 const VERSION = 1;
@@ -49,6 +49,11 @@ function positivo(valor: unknown): number {
   exigir(n > 0);
   return n;
 }
+/** Lee solo las claves presentes: las que faltan son de versiones posteriores al archivo. */
+const presentes = <T,>(o: Objeto, lectores: { [K in keyof T]: (valor: unknown) => T[K] }): Partial<T> =>
+  Object.fromEntries(
+    (Object.keys(lectores) as (keyof T & string)[]).filter((k) => o[k] !== undefined).map((k) => [k, lectores[k](o[k])]),
+  ) as Partial<T>;
 /** JSON guarda como `null` un campo que el usuario dejó vacío. */
 const campo = (valor: unknown): number => (valor === null ? NaN : numero(valor));
 function opcion<T extends string>(valor: unknown, validas: readonly T[]): T {
@@ -60,8 +65,19 @@ function leerMueble(valor: unknown): Mueble {
   const m = objeto(valor);
   const medidas = objeto(m.medidas);
   const materiales = objeto(m.materiales);
-  const opciones = objeto(m.opciones);
-  return {
+  const opciones = presentes<Opciones>(objeto(m.opciones), {
+    frente: (v) => opcion(v, ['puertas', 'cajones']),
+    puertas: campo,
+    repisas: campo,
+    cajones: campo,
+    modulos: campo,
+    sistema: (v) => opcion(v, ['batientes', 'corredizas', 'abierto']),
+    tubos: campo,
+    columnas: campo,
+    cajonera: logico,
+    llegaAlTecho: logico,
+  });
+  return completarMueble({
     id: texto(m.id),
     tipo: opcion(m.tipo, MUEBLES.map((x) => x.tipo)),
     nombre: texto(m.nombre),
@@ -69,26 +85,21 @@ function leerMueble(valor: unknown): Mueble {
     medidas: { largo: campo(medidas.largo), alto: campo(medidas.alto), ancho: campo(medidas.ancho) },
     origen: opcion(m.origen, ['hueco', 'mueble']),
     materiales: { cuerpo: texto(materiales.cuerpo), frente: texto(materiales.frente), fondo: texto(materiales.fondo) },
-    opciones: {
-      frente: opcion(opciones.frente, ['puertas', 'cajones']),
-      puertas: campo(opciones.puertas),
-      repisas: campo(opciones.repisas),
-      cajones: campo(opciones.cajones),
-      llegaAlTecho: logico(opciones.llegaAlTecho),
-    },
-  };
+    opciones: opciones as Opciones,
+  });
 }
 
 function leerMaterial(valor: unknown): Material {
   const m = objeto(valor);
-  const plancha = objeto(m.plancha);
+  const tipo = opcion(m.tipo, ['tablero', 'fondo', 'madera']);
+  const plancha = tipo === 'madera' ? null : objeto(m.plancha);
   return {
     id: texto(m.id),
     nombre: texto(m.nombre),
     color: texto(m.color),
-    tipo: opcion(m.tipo, ['tablero', 'fondo']),
+    tipo,
     espesor: positivo(m.espesor),
-    plancha: { largo: positivo(plancha.largo), ancho: positivo(plancha.ancho) },
+    plancha: plancha && { largo: positivo(plancha.largo), ancho: positivo(plancha.ancho) },
     conVeta: logico(m.conVeta),
     admiteCanto: logico(m.admiteCanto),
     resisteHumedad: logico(m.resisteHumedad),
@@ -98,17 +109,17 @@ function leerMaterial(valor: unknown): Material {
 }
 
 function leerParametros(valor: unknown): Parametros {
-  const p = objeto(valor);
-  const claves = Object.keys(PARAMETROS_INICIALES) as (keyof Parametros)[];
-  return Object.fromEntries(claves.map((clave) => [clave, numero(p[clave], 0)])) as unknown as Parametros;
+  const lector = (v: unknown) => numero(v, 0);
+  const lectores = Object.fromEntries(Object.keys(PARAMETROS_INICIALES).map((clave) => [clave, lector]));
+  return presentes<Parametros>(objeto(valor), lectores as Record<keyof Parametros, typeof lector>) as Parametros;
 }
 
 function leerConfiguracion(valor: unknown): Configuracion {
   const configuracion = objeto(valor);
-  return {
+  return completarConfiguracion({
     parametros: leerParametros(configuracion.parametros),
     materiales: lista(configuracion.materiales).map(leerMaterial),
-  };
+  });
 }
 
 /** Compara el contenido, sin que importe en qué orden se guardaron los campos. */

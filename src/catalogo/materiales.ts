@@ -45,4 +45,10 @@ export const MATERIALES_INICIALES: Material[] = [
     nombre: 'Triplay', color: 'Natural', tipo: 'fondo', plancha: CHICA,
     conVeta: true, admiteCanto: false, resisteHumedad: false, densidad: null,
   }),
+  ...(['Pino', 'Cedro', 'Tornillo'] as const).flatMap((nombre) =>
+    serie(nombre.toLowerCase(), [25], {
+      nombre, color: 'Natural', tipo: 'madera', plancha: null,
+      conVeta: true, admiteCanto: false, resisteHumedad: false, densidad: null,
+    }),
+  ),
 ];

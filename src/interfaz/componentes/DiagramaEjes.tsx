@@ -1,7 +1,7 @@
 export type Eje = 'largo' | 'alto' | 'ancho';
 
 /** Dibujo que explica qué es largo, alto y ancho. Resalta la medida que se está escribiendo. */
-export function DiagramaEjes({ eje, Li, Pc }: { eje?: Eje; Li?: number; Pc?: number }) {
+export function DiagramaEjes({ eje, interior }: { eje?: Eje; interior?: { Li?: number; Pc?: number } }) {
   const color = (e: Eje) => (eje === e ? 'var(--color-acento)' : 'var(--color-tinta)');
   const grosor = (e: Eje) => (eje === e ? 2.2 : 1.2);
   const texto = { fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 600 };
@@ -27,10 +27,10 @@ export function DiagramaEjes({ eje, Li, Pc }: { eje?: Eje; Li?: number; Pc?: num
           <text x="142" y="127" stroke="none" style={texto}>A · Ancho</text>
         </g>
       </svg>
-      <p className="text-center text-chico text-tinta-2">
-        Interior: <strong className="font-mono text-tinta">{Li ?? '–'}</strong> de largo y{' '}
-        <strong className="font-mono text-tinta">{Pc ?? '–'}</strong> de profundidad
-      </p>
+      {interior && <p className="text-center text-chico text-tinta-2">
+        Interior: <strong className="font-mono text-tinta">{interior.Li ?? '–'}</strong> de largo y{' '}
+        <strong className="font-mono text-tinta">{interior.Pc ?? '–'}</strong> de profundidad
+      </p>}
     </figure>
   );
 }

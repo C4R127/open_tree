@@ -1,3 +1,4 @@
+import type { FormulaMueble } from './despiece';
 import { esCantidadValida, esMedidaValida } from './numeros';
 import type { Contexto } from './piezas';
 import { areaUtil, cabeEnPlancha } from './plancha';
@@ -16,22 +17,41 @@ export const avisoSinCorredera = (Pd: number) =>
   error('sin-corredera', 'No hay corredera para esa profundidad',
     `Quedan ${Pd} mm libres y la corredera más corta necesita 260 mm. Aumenta el ancho.`);
 
+export const avisoFijarPared = (mueble: string, riesgo: string) =>
+  advertencia('fijar-pared', 'Fijar a la pared', `${mueble} debe fijarse a la pared para que no ${riesgo}.`);
+
+export const avisoPuertasModulos = (modulos: number) =>
+  error('puertas-modulos', 'Revisa el número de puertas',
+    `Con ${modulos} módulos, usa un múltiplo de ${modulos} para que cierren sobre laterales y divisores.`);
+
+export const avisoNoEntran = (que: string, maximo: number) =>
+  error('no-entran', `Demasiad${que === 'repisas' ? 'as' : 'os'} ${que}`, `En ese alto entran como máximo ${maximo} ${que} por módulo.`);
+
+export const avisoArmarDePie = (diagonal: number, techo: number) =>
+  advertencia('armar-de-pie', 'Hay que armarlo de pie',
+    `Para levantarlo ya armado necesita ${diagonal} mm de alto y el techo está a ${techo} mm.`);
+
+export const avisoCajonesTrasPuertas = () =>
+  advertencia('cajones-tras-puertas', 'Cajones detrás de puertas batientes',
+    'Necesitan bisagras de gran apertura o un suplemento lateral para que el cajón salga.');
+
+export const avisoRoperoAngosto = (minimo: number) =>
+  advertencia('ropero-angosto', 'La ropa colgada puede no caber', `Conviene que el ancho (profundidad) sea de al menos ${minimo} mm.`);
+
+export const errorMaterialNoSirve = (esMesa: boolean) =>
+  error('material-no-sirve', 'Elige otro material',
+    esMesa ? 'La mesa se calcula solo en madera maciza.' : 'La madera maciza se usa solo en mesas.');
+
 /** Revisa lo que escribió el usuario, antes de calcular nada. */
-export function validarEntrada({ medidas, cantidad, tipo, opciones }: Mueble): Aviso[] {
+export function validarEntrada({ medidas, cantidad, opciones }: Mueble, { cantidades }: FormulaMueble): Aviso[] {
   const nombres = [['Largo', medidas.largo], ['Alto', medidas.alto], ['Ancho', medidas.ancho]] as const;
   const malas = nombres.filter(([, valor]) => !esMedidaValida(valor)).map(([nombre]) => nombre);
   if (malas.length) {
     return [error('medida-invalida', 'Revisa las medidas', `${malas.join(', ')}: escribe un número mayor que cero.`)];
   }
 
-  const conCajones = tipo === 'bajo' && opciones.frente === 'cajones';
-  const cantidades: [string, number, number][] = [
-    ['Cantidad de muebles', cantidad, 1],
-    ...(conCajones
-      ? ([['Cajones', opciones.cajones, 1]] as [string, number, number][])
-      : ([['Puertas', opciones.puertas, 0], ['Repisas', opciones.repisas, 0]] as [string, number, number][])),
-  ];
-  const mala = cantidades.find(([, valor, minimo]) => !esCantidadValida(valor, minimo));
+  const todas: ReturnType<typeof cantidades> = [['Cantidad de muebles', cantidad, 1], ...cantidades(opciones)];
+  const mala = todas.find(([, valor, minimo]) => !esCantidadValida(valor, minimo));
   return mala
     ? [error('cantidad-invalida', 'Revisa las cantidades', `${mala[0]}: escribe un número entero desde ${mala[2]}.`)]
     : [];
@@ -65,6 +85,7 @@ export function validarPiezas(piezas: Pieza[], ctx: Contexto): Aviso[] {
   const repisa = piezas.find((x) => x.nombre === 'Repisa');
   if (repisa) avisos.push(...avisosDeRepisa(repisa, p));
 
+  // Los límites de puerta son por las bisagras: no valen para hojas corredizas.
   const puerta = piezas.find((x) => x.nombre === 'Puerta');
   if (puerta) avisos.push(...avisosDePuerta(puerta, materialDe(puerta).densidad, p));
   return avisos;

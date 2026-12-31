@@ -6,6 +6,7 @@ export const PARAMETROS_INICIALES: Parametros = {
   holguraTecho: 10,
   holguraSinTecho: 0,
   z: 100,
+  zEstante: 60,
   tc: 40,
   g: 3,
   t: 2,
@@ -19,6 +20,19 @@ export const PARAMETROS_INICIALES: Parametros = {
   puertaAnchoMax: 600,
   puertaAltoMax: 2400,
   puertaPesoMax: 22,
+  roperoAnchoMin: 550,
+  techo: 2400,
+  frenteRopero: 180,
+  // Provisionales: dependen del kit de puertas corredizas.
+  corredizaRieles: 90,
+  corredizaAlto: 45,
+  corredizaTraslape: 25,
+  cajoneraLargo: 400,
+  cajoneraAlto: 450,
+  mesaPata: 70,
+  mesaFaldonAlto: 100,
+  mesaFaldonEspesor: 20,
+  mesaVuelo: 30,
 };
 
 /** Largos de corredera del catálogo. */

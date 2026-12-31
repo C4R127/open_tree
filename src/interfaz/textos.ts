@@ -19,15 +19,24 @@ export function describirCantos(cantos: Cantos): string {
 export const medida = ({ largo, ancho }: { largo: number; ancho: number }) => `${largo} × ${ancho}`;
 export const contar = (piezas: Pieza[]) => piezas.reduce((suma, p) => suma + p.cantidad, 0);
 
-/** Superficie de corte por material, en m². */
-export function areaPorMaterial(piezas: Pieza[]): { materialId: string; area: number; unidades: number }[] {
-  const grupos = new Map<string, { area: number; unidades: number }>();
-  for (const { materialId, cantidad, corte } of piezas) {
-    const g = grupos.get(materialId) ?? { area: 0, unidades: 0 };
-    grupos.set(materialId, {
-      area: g.area + (cantidad * corte.largo * corte.ancho) / 1e6,
-      unidades: g.unidades + cantidad,
-    });
+interface GrupoMaterial {
+  clave: string;
+  materialId: string;
+  espesor: number;
+  /** Superficie de corte, en m². */
+  area: number;
+  unidades: number;
+}
+
+/** Agrupa por material y espesor: la madera de una mesa sale en varios espesores. */
+export function areaPorMaterial(piezas: Pieza[]): GrupoMaterial[] {
+  const grupos = new Map<string, GrupoMaterial>();
+  for (const { materialId, cantidad, corte, final: { espesor } } of piezas) {
+    const clave = `${materialId}:${espesor}`;
+    const g = grupos.get(clave) ?? { clave, materialId, espesor, area: 0, unidades: 0 };
+    g.area += (cantidad * corte.largo * corte.ancho) / 1e6;
+    g.unidades += cantidad;
+    grupos.set(clave, g);
   }
-  return [...grupos].map(([materialId, g]) => ({ materialId, ...g }));
+  return [...grupos.values()];
 }

@@ -5,7 +5,9 @@ import { PARAMETROS_INICIALES } from '../catalogo/parametros';
 import type { ContenidoArchivo } from '../exportar/archivo';
 import { calcular } from '../motor';
 import type { Configuracion, Mueble, Resultado, TipoMueble } from '../motor/tipos';
-import { crearMueble, crearProyecto, duplicarMueble, nuevoId, type Proyecto } from '../proyecto';
+import {
+  completarConfiguracion, completarMueble, crearMueble, crearProyecto, duplicarMueble, nuevoId, type Proyecto,
+} from '../proyecto';
 
 export const CONFIGURACION_INICIAL: Configuracion = {
   parametros: PARAMETROS_INICIALES,
@@ -111,14 +113,12 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
       setDatos(d);
     };
     leerTodo().then(
-      ({ proyectos, configuracion, proyectoId }) => {
+      ({ proyectos: guardados, configuracion, proyectoId }) => {
+        const proyectos = guardados.map((p) => ({ ...p, muebles: p.muebles.map(completarMueble) }));
         const activo = proyectos.find((p) => p.id === proyectoId);
         iniciar({
           proyectos,
-          // Un parámetro agregado en una versión posterior toma su valor inicial.
-          configuracion: configuracion
-            ? { ...configuracion, parametros: { ...PARAMETROS_INICIALES, ...configuracion.parametros } }
-            : CONFIGURACION_INICIAL,
+          configuracion: configuracion ? completarConfiguracion(configuracion) : CONFIGURACION_INICIAL,
           proyectoId: activo?.id,
           muebleId: activo?.muebles[0]?.id,
         });

@@ -13,27 +13,23 @@ const DIBUJOS: Record<TipoMueble, string> = {
   mesa: 'M6 12h52v4H6zM10 16h5v32h-5zM49 16h5v32h-5zM15 16h34v6H15z',
 };
 
-/** Tarjetas para empezar un mueble. Las de fases futuras se ven, pero no se pueden elegir. */
+/** Tarjetas para empezar un mueble. */
 export const TarjetasMueble = ({ alElegir }: { alElegir: (tipo: TipoMueble) => void }) => (
   <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-    {MUEBLES.map(({ tipo, nombre, descripcion, disponible }) => (
+    {MUEBLES.map(({ tipo, nombre, descripcion }) => (
       <li key={tipo} className="flex">
         <button
           type="button"
-          disabled={!disponible}
           onClick={() => alElegir(tipo)}
-          className={`panel flex w-full flex-col items-start gap-2 p-3 text-left transition-colors ${
-            disponible ? 'hover:border-primario' : 'cursor-not-allowed bg-papel-2 text-tinta-2'
-          }`}
+          className="panel flex w-full flex-col items-start gap-2 p-3 text-left transition-colors hover:border-primario"
         >
           <svg viewBox="0 0 64 54" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true" className="h-16 w-full">
             <path d={DIBUJOS[tipo]} />
           </svg>
           <span className="font-titulo text-titulo">{nombre}</span>
           <span className="flex-1 text-chico text-tinta-2">{descripcion}</span>
-          <span className={`flex items-center gap-1 text-etiqueta-chica ${disponible ? 'text-acento' : ''}`}>
-            {disponible ? 'Elegir' : 'Próximamente'}
-            <Icono nombre={disponible ? 'arrow_forward' : 'schedule'} className="size-4" />
+          <span className="flex items-center gap-1 text-etiqueta-chica text-acento">
+            Elegir <Icono nombre="arrow_forward" className="size-4" />
           </span>
         </button>
       </li>
