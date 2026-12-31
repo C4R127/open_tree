@@ -1,0 +1,136 @@
+@import 'tailwindcss';
+
+/* Colores, tipografía y espaciado de los diseños de Trazado. */
+@theme {
+  --color-*: initial;
+  --color-primario: #000000;
+  --color-primario-suave: #1b1b1e;
+  --color-sobre-primario: #ffffff;
+  --color-acento: #b5233a;
+  --color-acento-suave: #ffedec;
+  --color-sobre-acento-suave: #680017;
+  --color-fondo: #f9f9f9;
+  --color-papel: #ffffff;
+  --color-papel-2: #f3f3f3;
+  --color-papel-3: #eeeeee;
+  --color-tinta: #1a1c1c;
+  --color-tinta-2: #47464b;
+  --color-linea: #c8c5cb;
+  --color-exito: #166534;
+  --color-aviso: #b45309;
+  --color-aviso-suave: #fef3c7;
+  --color-sobre-aviso-suave: #78350f;
+  --color-error: #ba1a1a;
+  --color-error-suave: #ffdad6;
+  --color-sobre-error-suave: #93000a;
+  --color-transparent: transparent;
+
+  --font-titulo: 'Schibsted Grotesk', sans-serif;
+  --font-cuerpo: 'Reddit Sans', sans-serif;
+  --font-mono: 'Source Code Pro', monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  --text-pantalla: 24px;
+  --text-pantalla--line-height: 30px;
+  --text-pantalla--letter-spacing: -0.25px;
+  --text-pantalla--font-weight: 700;
+  --text-seccion: 18px;
+  --text-seccion--line-height: 24px;
+  --text-seccion--font-weight: 600;
+  --text-titulo: 14px;
+  --text-titulo--line-height: 20px;
+  --text-titulo--font-weight: 600;
+  --text-normal: 14px;
+  --text-normal--line-height: 20px;
+  --text-chico: 12px;
+  --text-chico--line-height: 18px;
+  --text-etiqueta: 13px;
+  --text-etiqueta--line-height: 18px;
+  --text-etiqueta--font-weight: 600;
+  --text-etiqueta-chica: 12px;
+  --text-etiqueta-chica--line-height: 16px;
+  --text-etiqueta-chica--letter-spacing: 0.3px;
+  --text-etiqueta-chica--font-weight: 600;
+  --text-cifra: 16px;
+  --text-cifra--line-height: 22px;
+  --text-cifra--font-weight: 600;
+  --text-cifra-chica: 12px;
+  --text-cifra-chica--line-height: 16px;
+  --text-cifra-chica--letter-spacing: 0.4px;
+  --text-cifra-chica--font-weight: 500;
+}
+
+@layer base {
+  body {
+    @apply bg-fondo font-cuerpo text-normal text-tinta antialiased;
+  }
+  button:not(:disabled), summary, select, label:has(input[type='checkbox']) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 2px;
+  }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  input[type='checkbox'] {
+    accent-color: var(--color-primario);
+    width: 18px;
+    height: 18px;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-md border border-linea bg-papel;
+  }
+  .campo {
+    @apply w-full min-h-10 rounded-sm border border-linea bg-papel px-3 py-2 text-tinta;
+    /* Con menos de 16 px, iPhone amplía la página al tocar el campo. */
+    font-size: 16px;
+  }
+  .campo:focus {
+    @apply border-primario outline-1 outline-offset-0 outline-primario;
+  }
+  .campo[aria-invalid='true'] {
+    @apply border-error outline-error;
+  }
+  .boton {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-sm border border-linea bg-papel px-3 py-2 text-etiqueta text-tinta transition-colors hover:bg-papel-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .boton-primario {
+    @apply border-primario bg-primario px-4 text-sobre-primario hover:bg-primario-suave;
+  }
+  .boton-peligro {
+    @apply border-error bg-error px-4 text-sobre-primario hover:bg-sobre-error-suave;
+  }
+  /* Marcas de esquina de los recuadros técnicos. */
+  .esquinas {
+    --m: linear-gradient(var(--color-tinta) 0 0);
+    background: var(--m) 0 0, var(--m) 100% 0, var(--m) 0 100%, var(--m) 100% 100%;
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
+    @apply border border-linea bg-fondo;
+  }
+  @media (min-width: 64rem) {
+    select.campo, input.campo.texto {
+      font-size: 14px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
