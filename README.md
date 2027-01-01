@@ -34,6 +34,14 @@ npm run build    # versión para publicar, en dist/
 
 La primera vez, `npm run e2e` necesita el navegador: `npx playwright install chromium`.
 
+## Publicación
+
+Cada cambio en `main` pasa las pruebas y se publica solo en <https://c4r127.github.io/open_tree/>.
+Cada PR pasa las mismas pruebas, sin publicar.
+
+La primera vez hay que activar Pages: en el repositorio, **Settings → Pages → Build and deployment →
+Source → GitHub Actions**. Para publicar sin un cambio nuevo: **Actions → Comprobar y publicar → Run workflow**.
+
 ## Organización
 
 ```text
