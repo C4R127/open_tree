@@ -1,12 +1,11 @@
-import { calcularCajon, piezasDeCajon } from './cajon';
+import { agregarCajones } from './cajon';
+import type { Despiece, FormulaMueble } from './despiece';
 import { calcularFondo } from './fondo';
 import { redondearAbajo } from './numeros';
 import { crearPieza, DELGADO_1_LARGO, GRUESO_4_LADOS, type Contexto } from './piezas';
-import type { Despiece } from './despiece';
-import { avisoFrenteBajo, avisoSinCorredera } from './validar';
 
 /** Mueble bajo de cocina. Los laterales apoyan sobre patas y el piso va entre ellos. */
-export function calcularBajo(ctx: Contexto): Despiece {
+function calcular(ctx: Contexto): Despiece {
   const { cuerpo, frente, fondo, parametros } = ctx;
   const { largo: L, alto: H, ancho: A } = ctx.medidas;
   const { z, tc, g, t } = parametros;
@@ -46,18 +45,13 @@ export function calcularBajo(ctx: Contexto): Despiece {
     return despiece;
   }
 
-  const hf = redondearAbajo(redondearAbajo(Hc / nc) - g);
-  if (hf < parametros.frenteCajonMin) despiece.avisos.push(avisoFrenteBajo(hf, parametros));
-
-  const caja = calcularCajon({ Wo: Li, Pd: Pc, hf, e }, parametros);
-  if (!caja) {
-    despiece.avisos.push(avisoSinCorredera(Pc));
-    return despiece;
-  }
-  despiece.piezas.push(
-    crearPieza(ctx, { ...delFrente, nombre: 'Frente de cajón', cantidad: nc, largo: L - g, ancho: hf }),
-    ...piezasDeCajon(ctx, caja, nc),
-  );
-  despiece.datos.corredera = caja.Lc;
+  const hf = redondearAbajo(Hc / nc) - g;
+  agregarCajones(despiece, ctx, { Wo: Li, Pd: Pc, hf, cantidad: nc, frente: { nombre: 'Frente de cajón', largo: L - g } });
   return despiece;
 }
+
+export const BAJO: FormulaMueble = {
+  cantidades: ({ frente, cajones, puertas, repisas }) =>
+    frente === 'cajones' ? [['Cajones', cajones, 1]] : [['Puertas', puertas, 0], ['Repisas', repisas, 0]],
+  calcular,
+};

@@ -184,3 +184,82 @@ test('ninguna pantalla se desborda a lo ancho', async ({ page }) => {
     expect(sobra, pantalla).toBeLessThanOrEqual(0);
   }
 });
+
+for (const [tipo, detalle] of [
+  ['Ropero', '2293 × 443'],
+  ['Estante', '862 × 297'],
+  ['Cómoda', '993 × 188.5'],
+  ['Escritorio', '390 × 142'],
+  ['Mesa', '725 × 70'],
+] as const) {
+  test(`${tipo}: se elige, se calcula y no desborda la pantalla`, async ({ page }) => {
+    await empezar(page, tipo);
+    await expect(page.getByRole('table').first()).toContainText(detalle);
+    await expect(page.locator('body')).not.toContainText('NaN');
+    const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(sobra).toBeLessThanOrEqual(0);
+    await menu(page, /Piezas/);
+    await expect(page.getByText(detalle).filter({ visible: true }).first()).toBeVisible();
+  });
+}
+
+test('el ropero cambia de sistema de puertas y valida los módulos', async ({ page }) => {
+  await empezar(page, 'Ropero');
+  await page.getByLabel('Puertas', { exact: true }).fill('3');
+  await expect(page.getByText('Con 2 módulos, usa un múltiplo de 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Corredizas' }).click();
+  await page.getByLabel('Hojas').fill('2');
+  await expect(page.getByRole('table').first()).toContainText('2215 × 890.5');
+  await expect(page.getByText('Los descuentos de rieles, alto y traslape son provisionales.')).toBeVisible();
+  await page.getByRole('button', { name: 'Sin puertas' }).click();
+  await expect(page.getByLabel('Hojas')).toBeHidden();
+  await expect(page.getByRole('table').first()).toContainText('871 × 597');
+});
+
+test('al pasar de tablero a mesa y volver, el material se ajusta', async ({ page }) => {
+  await empezar(page);
+  await page.getByRole('button', { name: 'Mesa', exact: true }).click();
+  await expect(page.getByLabel('Madera')).toHaveValue('pino-25');
+  await page.getByLabel('Madera').selectOption('cedro-25');
+  await page.getByRole('button', { name: 'Escritorio', exact: true }).click();
+  await expect(page.getByLabel('Cuerpo', { exact: true })).toHaveValue('mdp-blanco-18');
+  await page.getByLabel('Lleva cajonera').uncheck();
+  await expect(page.getByRole('table').first()).toContainText('1164 × 300');
+  await expect(page.getByLabel('Fondo', { exact: true })).toBeHidden();
+});
+
+test('abre lo que se guardó con la versión anterior', async ({ page }) => {
+  await empezar(page);
+  await expect.poll(() => proyectosGuardados(page)).toBe(1);
+  // Deja el almacenamiento como lo escribía la versión de las fases 1 y 2.
+  await page.evaluate(
+    () =>
+      new Promise<void>((listo) => {
+        const abrir = indexedDB.open('trazado');
+        abrir.onsuccess = () => {
+          const db = abrir.result;
+          const tx = db.transaction(['proyectos', 'ajustes'], 'readwrite');
+          const proyectos = tx.objectStore('proyectos');
+          const leer = proyectos.getAll();
+          leer.onsuccess = () => {
+            const [p] = leer.result;
+            p.muebles[0].opciones = { frente: 'puertas', puertas: 3, repisas: 1, cajones: 3, llegaAlTecho: false };
+            proyectos.put(p);
+          };
+          tx.objectStore('ajustes').put({ parametros: { tc: 20 }, materiales: [
+            { id: 'mdp-blanco-18', nombre: 'Mi melamina', color: 'Blanco', tipo: 'tablero', espesor: 18, plancha: { largo: 2440, ancho: 2150 }, conVeta: false, admiteCanto: true, resisteHumedad: false, densidad: 550, activo: true },
+          ] }, 'configuracion');
+          tx.oncomplete = () => {
+            db.close();
+            listo();
+          };
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.getByLabel('Puertas', { exact: true })).toHaveValue('3');
+  await expect(page.getByRole('table').first()).toContainText('780 × 577');
+  await expect(page.getByLabel('Cuerpo', { exact: true }).locator('option:checked')).toHaveText('Mi melamina 18 mm · Blanco');
+  await page.getByRole('button', { name: 'Mesa', exact: true }).click();
+  await expect(page.getByRole('table').first()).toContainText('725 × 70');
+});

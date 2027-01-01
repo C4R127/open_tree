@@ -78,10 +78,10 @@ export function PantallaPiezas() {
         <>
           <section aria-label="Totales" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Cifra etiqueta="Total de piezas" valor={String(contar(piezas))} detalle={plural(piezas.length, 'tipo')} />
-            {areaPorMaterial(piezas).map(({ materialId, area, unidades }) => {
+            {areaPorMaterial(piezas).map(({ clave, materialId, espesor, area, unidades }) => {
               const m = configuracion.materiales.find((x) => x.id === materialId);
               return (
-                <Cifra key={materialId} etiqueta={`${m?.nombre} ${m?.color} ${m?.espesor} mm`} valor={`${unidades} u.`} detalle={`${area.toFixed(2)} m²`} />
+                <Cifra key={clave} etiqueta={`${m?.nombre} ${m?.color} ${espesor} mm`} valor={`${unidades} u.`} detalle={`${area.toFixed(2)} m²`} />
               );
             })}
           </section>
@@ -212,6 +212,6 @@ const Detalle = ({ pieza, material }: { pieza: Pieza; material?: Material }) => 
       <dt>Cantos</dt>
       <dd className="text-chico">{describirCantos(pieza.cantos)}</dd>
     </div>
-    {!pieza.puedeGirar && <p className="col-span-2 text-chico text-tinta-2">Con veta: el largo sigue el largo de la plancha.</p>}
+    {!pieza.puedeGirar && material?.plancha && <p className="col-span-2 text-chico text-tinta-2">Con veta: el largo sigue el largo de la plancha.</p>}
   </dl>
 );

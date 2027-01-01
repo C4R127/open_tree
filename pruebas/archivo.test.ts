@@ -17,6 +17,13 @@ describe('archivo de proyecto', () => {
     expect(mismaConfiguracion(leida, conf)).toBe(true);
     expect(mismaConfiguracion(leida, configuracion({ z: 121 }))).toBe(false);
   });
+  it('abre los archivos guardados antes de la fase 3', () => {
+    const d = crudo();
+    for (const m of d.proyecto.muebles) for (const k of ['modulos', 'sistema', 'columnas', 'tubos', 'cajonera']) delete m.opciones[k];
+    delete d.configuracion.parametros.techo;
+    d.configuracion.materiales = d.configuracion.materiales.filter((m: { tipo: string }) => m.tipo !== 'madera');
+    expect(leer(d)).toEqual({ proyecto, configuracion: conf });
+  });
   it('conserva los campos que quedaron vacíos', () => {
     const vacio = structuredClone(proyecto);
     vacio.muebles[0]!.medidas.largo = NaN;
@@ -49,9 +56,14 @@ describe('archivo de proyecto', () => {
       delete d.configuracion.materiales[0].plancha;
       return leer(d);
     }],
-    ['parámetro que falta', () => {
+    ['parámetro de texto', () => {
       const d = crudo();
-      delete d.configuracion.parametros.g;
+      d.configuracion.parametros.g = '3';
+      return leer(d);
+    }],
+    ['tablero sin medidas de plancha', () => {
+      const d = crudo();
+      d.configuracion.materiales[0].plancha = null;
       return leer(d);
     }],
     ['espesor negativo', () => {

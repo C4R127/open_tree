@@ -1,5 +1,7 @@
-import { fichaDe, OPCIONES_INICIALES } from './catalogo/muebles';
-import type { Mueble, TipoMueble } from './motor/tipos';
+import { MATERIALES_INICIALES } from './catalogo/materiales';
+import { esDeCocina, fichaDe } from './catalogo/muebles';
+import { PARAMETROS_INICIALES } from './catalogo/parametros';
+import type { Configuracion, Mueble, TipoMueble } from './motor/tipos';
 
 export interface Proyecto {
   id: string;
@@ -21,7 +23,7 @@ export const crearProyecto = (nombre: string, muebles: Mueble[] = []): Proyecto 
 });
 
 export function crearMueble(tipo: TipoMueble): Mueble {
-  const { nombre, medidas } = fichaDe(tipo);
+  const { nombre, medidas, opciones, materiales } = fichaDe(tipo);
   return {
     id: nuevoId(),
     tipo,
@@ -29,8 +31,8 @@ export function crearMueble(tipo: TipoMueble): Mueble {
     cantidad: 1,
     medidas: { ...medidas },
     origen: 'mueble',
-    materiales: { cuerpo: 'mdp-blanco-18', frente: 'mdp-blanco-18', fondo: 'mdf-blanco-3' },
-    opciones: { ...OPCIONES_INICIALES },
+    materiales: { ...materiales },
+    opciones: { ...opciones },
   };
 }
 
@@ -51,5 +53,21 @@ export function cambiarTipo(mueble: Mueble, tipo: TipoMueble): Mueble {
     tipo,
     nombre: mueble.nombre === antes.nombre ? ahora.nombre : mueble.nombre,
     medidas: sinTocar ? { ...ahora.medidas } : mueble.medidas,
+    // Una puerta o una repisa solo significan lo mismo entre los dos muebles de cocina.
+    opciones: esDeCocina(mueble.tipo) && esDeCocina(tipo) ? mueble.opciones : { ...ahora.opciones },
+    // La mesa es de madera maciza y los demás, de tablero.
+    materiales: (mueble.tipo === 'mesa') === (tipo === 'mesa') ? mueble.materiales : { ...ahora.materiales },
   };
 }
+
+/** Un mueble guardado en una versión anterior recibe las opciones que no existían. */
+export const completarMueble = (mueble: Mueble): Mueble => ({
+  ...mueble,
+  opciones: { ...fichaDe(mueble.tipo).opciones, ...mueble.opciones },
+});
+
+/** Una configuración guardada en una versión anterior recibe los parámetros y materiales nuevos. */
+export const completarConfiguracion = ({ parametros, materiales }: Configuracion): Configuracion => ({
+  parametros: { ...PARAMETROS_INICIALES, ...parametros },
+  materiales: [...materiales, ...MATERIALES_INICIALES.filter((nuevo) => !materiales.some((m) => m.id === nuevo.id))],
+});

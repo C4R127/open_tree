@@ -217,11 +217,6 @@ describe('errores', () => {
   it('cantidad de muebles no válida', () => {
     expect(errores(calcular(mueble({ cantidad: 0 }), conf))).toEqual(['cantidad-invalida']);
   });
-  it('un mueble de una fase posterior no se calcula a medias', () => {
-    const r = calcular(mueble({ tipo: 'ropero' }), conf);
-    expect(errores(r)).toEqual(['tipo-pendiente']);
-    expect(r.piezas).toEqual([]);
-  });
 });
 
 describe('advertencias', () => {

@@ -1,10 +1,11 @@
-import type { Despiece } from './despiece';
+import type { Despiece, FormulaMueble } from './despiece';
 import { calcularFondo } from './fondo';
 import { redondearAbajo } from './numeros';
 import { crearPieza, DELGADO_1_LARGO, DELGADO_LARGO_Y_ANCHO, GRUESO_4_LADOS, type Contexto } from './piezas';
+import { avisoFijarPared } from './validar';
 
 /** Mueble alto de cocina: cuelga de la pared, sin zócalo ni encimera. */
-export function calcularAlto(ctx: Contexto): Despiece {
+function calcular(ctx: Contexto): Despiece {
   const { cuerpo, frente, fondo, parametros } = ctx;
   const { largo: L, alto: H, ancho: A } = ctx.medidas;
   const { g, t } = parametros;
@@ -37,13 +38,13 @@ export function calcularAlto(ctx: Contexto): Despiece {
     ],
     avisos: [
       ...respaldo.avisos,
-      {
-        nivel: 'advertencia',
-        codigo: 'fijar-pared',
-        titulo: 'Fijar a la pared',
-        mensaje: 'El mueble alto debe fijarse a la pared para que no se caiga.',
-      },
+      avisoFijarPared('El mueble alto', 'se caiga'),
     ],
     datos: { Li: redondearAbajo(Li), Pc: redondearAbajo(Pc) },
   };
 }
+
+export const ALTO: FormulaMueble = {
+  cantidades: ({ puertas, repisas }) => [['Puertas', puertas, 0], ['Repisas', repisas, 0]],
+  calcular,
+};

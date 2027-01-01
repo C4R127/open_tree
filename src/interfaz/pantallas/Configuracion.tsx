@@ -18,6 +18,7 @@ const GRUPOS: [titulo: string, filas: Fila[]][] = [
   ]],
   ['Construcción', [
     ['z', 'Zócalo o patas', 'z'],
+    ['zEstante', 'Zócalo de estante', 'z'],
     ['tc', 'Encimera', 'tc'],
     ['g', 'Entre puertas o frentes', 'g'],
     ['t', 'Entre cuerpo y puerta', 't'],
@@ -35,10 +36,28 @@ const GRUPOS: [titulo: string, filas: Fila[]][] = [
     ['puertaAnchoMax', 'Ancho de puerta', 'Máximo'],
     ['puertaAltoMax', 'Alto de puerta', 'Máximo'],
     ['puertaPesoMax', 'Peso de puerta', 'Máximo', 'kg'],
+    ['roperoAnchoMin', 'Ancho de ropero', 'Mínimo'],
+  ]],
+  ['Ropero', [
+    ['techo', 'Alto del techo', 'Para armarlo'],
+    ['frenteRopero', 'Frente de cajón interior', 'hf'],
+    ['corredizaRieles', 'Rieles de corrediza', 'Según el kit'],
+    ['corredizaAlto', 'Descuento de alto', 'Según el kit'],
+    ['corredizaTraslape', 'Traslape de hojas', 'Según el kit'],
+  ]],
+  ['Escritorio y mesa', [
+    ['cajoneraLargo', 'Largo de cajonera', 'wc, interior'],
+    ['cajoneraAlto', 'Alto de cajonera', 'hj'],
+    ['mesaPata', 'Pata de mesa', 's, por lado'],
+    ['mesaVuelo', 'Vuelo de la tapa', 'v, por lado'],
+    ['mesaFaldonAlto', 'Alto del faldón'],
+    ['mesaFaldonEspesor', 'Espesor del faldón'],
   ]],
 ];
 
 const desdeCero = (v: number) => v >= 0;
+const USOS: Record<Material['tipo'], string> = { tablero: 'Tablero', fondo: 'Fondo', madera: 'Madera' };
+const PLANCHA = { largo: 2440, ancho: 2150 };
 
 export function PantallaConfiguracion() {
   const { configuracion, cambiarConfiguracion } = useEstado();
@@ -52,7 +71,7 @@ export function PantallaConfiguracion() {
   const agregar = () => {
     const nuevo: Material = {
       id: nuevoId(), nombre: 'Material nuevo', color: 'Blanco', tipo: 'tablero', espesor: 18,
-      plancha: { largo: 2440, ancho: 2150 }, conVeta: false, admiteCanto: true, resisteHumedad: false, densidad: null, activo: true,
+      plancha: PLANCHA, conVeta: false, admiteCanto: true, resisteHumedad: false, densidad: null, activo: true,
     };
     cambiarConfiguracion({ ...configuracion, materiales: [...materiales, nuevo] });
     setAbierto(nuevo.id);
@@ -119,7 +138,7 @@ export function PantallaConfiguracion() {
                   <span className="font-semibold">{nombreMaterial(m)}</span>
                 </span>
                 <span className="hidden font-mono text-cifra-chica text-tinta-2 sm:inline">
-                  {m.tipo === 'fondo' ? 'Fondo' : 'Tablero'} · {m.plancha.largo} × {m.plancha.ancho}{m.conVeta ? ' · Veta' : ''}
+                  {USOS[m.tipo]} · {m.plancha ? `${m.plancha.largo} × ${m.plancha.ancho}` : 'A medida'}{m.conVeta ? ' · Veta' : ''}
                 </span>
                 {!m.activo && <span className="font-mono text-cifra-chica">Desactivado</span>}
                 <Icono nombre="keyboard_arrow_down" className="size-[18px] text-tinta-2 transition-transform group-open:rotate-180" />
@@ -163,13 +182,21 @@ function EditorMaterial({ material: m, alCambiar }: { material: Material; alCamb
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <CampoTexto etiqueta="Nombre" valor={m.nombre} alCambiar={(nombre) => cambiar({ nombre })} />
         <CampoTexto etiqueta="Color" valor={m.color} alCambiar={(color) => cambiar({ color })} />
-        <CampoLista etiqueta="Uso" valor={m.tipo} alCambiar={(tipo) => cambiar({ tipo: tipo as Material['tipo'] })}>
+        <CampoLista etiqueta="Uso" valor={m.tipo} alCambiar={(valor) => {
+            const tipo = valor as Material['tipo'];
+            cambiar({ tipo, plancha: tipo === 'madera' ? null : (m.plancha ?? PLANCHA) });
+          }}>
           <option value="tablero">Cuerpo y frentes</option>
           <option value="fondo">Fondo</option>
+          <option value="madera">Madera maciza, para mesas</option>
         </CampoLista>
-        <CampoNumero etiqueta="Espesor" unidad="mm" soloValidos valor={m.espesor} alCambiar={(espesor) => cambiar({ espesor })} />
-        <CampoNumero etiqueta="Largo de plancha" ayuda="Sigue la veta" unidad="mm" miles soloValidos valor={m.plancha.largo} alCambiar={(largo) => cambiar({ plancha: { ...m.plancha, largo } })} />
-        <CampoNumero etiqueta="Ancho de plancha" unidad="mm" miles soloValidos valor={m.plancha.ancho} alCambiar={(ancho) => cambiar({ plancha: { ...m.plancha, ancho } })} />
+        <CampoNumero etiqueta="Espesor" ayuda={m.tipo === 'madera' ? 'De la tapa' : undefined} unidad="mm" soloValidos valor={m.espesor} alCambiar={(espesor) => cambiar({ espesor })} />
+        {m.plancha && (
+          <>
+            <CampoNumero etiqueta="Largo de plancha" ayuda="Sigue la veta" unidad="mm" miles soloValidos valor={m.plancha.largo} alCambiar={(largo) => cambiar({ plancha: { ...m.plancha!, largo } })} />
+            <CampoNumero etiqueta="Ancho de plancha" unidad="mm" miles soloValidos valor={m.plancha.ancho} alCambiar={(ancho) => cambiar({ plancha: { ...m.plancha!, ancho } })} />
+          </>
+        )}
         <CampoNumero
           etiqueta="Densidad"
           ayuda="Opcional"

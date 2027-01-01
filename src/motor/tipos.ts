@@ -17,9 +17,11 @@ export interface Material {
   id: string;
   nombre: string;
   color: string;
-  tipo: 'tablero' | 'fondo';
+  tipo: 'tablero' | 'fondo' | 'madera';
+  /** En la madera maciza, el de la tapa de la mesa. */
   espesor: number;
-  plancha: { largo: number; ancho: number };
+  /** `null` en la madera maciza, que se pide a medida. */
+  plancha: { largo: number; ancho: number } | null;
   conVeta: boolean;
   /** Falso en materiales que se sellan o van ocultos: sus piezas no llevan canto. */
   admiteCanto: boolean;
@@ -37,6 +39,8 @@ export interface Parametros {
   holguraSinTecho: number;
   /** Altura del zócalo o de las patas. */
   z: number;
+  /** Altura del zócalo en estantes. */
+  zEstante: number;
   /** Espesor de la encimera. */
   tc: number;
   /** Separación entre puertas o frentes. */
@@ -57,6 +61,25 @@ export interface Parametros {
   puertaAnchoMax: number;
   puertaAltoMax: number;
   puertaPesoMax: number;
+  roperoAnchoMin: number;
+  /** Alto del techo, para saber si el ropero se levanta armado. */
+  techo: number;
+  /** Alto del frente de los cajones interiores del ropero. */
+  frenteRopero: number;
+  /** Fondo que ocupan los rieles de las puertas corredizas. */
+  corredizaRieles: number;
+  corredizaAlto: number;
+  /** Lo que se pisan dos hojas corredizas. */
+  corredizaTraslape: number;
+  /** Largo interior de la cajonera del escritorio. */
+  cajoneraLargo: number;
+  cajoneraAlto: number;
+  /** Lado de la pata cuadrada de la mesa. */
+  mesaPata: number;
+  mesaFaldonAlto: number;
+  mesaFaldonEspesor: number;
+  /** Lo que sobresale la tapa de la mesa, por lado. */
+  mesaVuelo: number;
 }
 
 /** Todo lo que el motor necesita saber además del mueble. */
@@ -72,11 +95,23 @@ export interface Medidas {
 }
 
 export interface Opciones {
-  /** Qué cubre el frente del mueble bajo. El mueble alto siempre usa puertas. */
+  /** Qué cubre el frente del mueble bajo. */
   frente: 'puertas' | 'cajones';
   puertas: number;
+  /** Por módulo en el estante; en total en los demás. */
   repisas: number;
+  /** Por columna en la cómoda; en total en los demás. */
   cajones: number;
+  /** Ropero y estante. */
+  modulos: number;
+  /** Puertas del ropero. */
+  sistema: 'batientes' | 'corredizas' | 'abierto';
+  /** Tubos de colgar del ropero. */
+  tubos: number;
+  /** Columnas de cajones de la cómoda. */
+  columnas: number;
+  /** Si el escritorio lleva cajonera. */
+  cajonera: boolean;
   /** Solo cuenta si se midió el hueco. */
   llegaAlTecho: boolean;
 }
@@ -122,5 +157,12 @@ export interface Resultado {
   /** Medidas del mueble terminado, tras descontar holguras. */
   medidas: Medidas;
   /** Medidas intermedias que se muestran al usuario. */
-  datos: { Li?: number; Pc?: number; corredera?: number };
+  datos: {
+    Li?: number;
+    Pc?: number;
+    corredera?: number;
+    tubo?: { largo: number; cantidad: number };
+    /** Espacio libre entre repisas del estante. */
+    luz?: number;
+  };
 }

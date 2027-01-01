@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { MUEBLES } from '../../catalogo/muebles';
+import { esDeCocina, MUEBLES } from '../../catalogo/muebles';
 import { esCantidadValida } from '../../motor/numeros';
 import type { Mueble, Opciones } from '../../motor/tipos';
 import { cambiarTipo } from '../../proyecto';
+import { OpcionesMueble, resumenOpciones, TITULO_OPCIONES } from '../componentes/OpcionesMueble';
 import { BotonCsv } from '../componentes/BotonCsv';
 import { CampoMaterial, CampoNumero, CampoTexto, Casilla, Segmentos } from '../componentes/campos';
 import { DiagramaEjes, type Eje } from '../componentes/DiagramaEjes';
@@ -80,19 +81,17 @@ export function PantallaConfigurar() {
       {agregando && (
         <Dialogo titulo="Agregar mueble" alCerrar={() => setAgregando(false)}>
           <div className="flex flex-col gap-2">
-            {MUEBLES.map(({ tipo, nombre, disponible }) => (
+            {MUEBLES.map(({ tipo, nombre }) => (
               <button
                 key={tipo}
                 type="button"
-                disabled={!disponible}
-                className="boton justify-between"
+                className="boton justify-start"
                 onClick={() => {
                   estado.agregarMueble(tipo);
                   setAgregando(false);
                 }}
               >
                 {nombre}
-                {!disponible && <span className="font-mono text-cifra-chica">Próximamente</span>}
               </button>
             ))}
             <button type="button" className="boton mt-2" onClick={() => setAgregando(false)}>Cancelar</button>
@@ -112,7 +111,6 @@ export function PantallaConfigurar() {
   );
 }
 
-const desdeCero = (v: number) => esCantidadValida(v, 0);
 const desdeUno = (v: number) => esCantidadValida(v, 1);
 
 function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado }) {
@@ -126,7 +124,10 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
   const espesor = (id: string) => materiales.find((m) => m.id === id)?.espesor ?? '–';
 
   const { opciones, medidas } = mueble;
-  const conCajones = mueble.tipo === 'bajo' && opciones.frente === 'cajones';
+  const esMesa = mueble.tipo === 'mesa';
+  const usaFondo = !esMesa && (mueble.tipo !== 'escritorio' || opciones.cajonera);
+  const usaFrente = usaFondo && mueble.tipo !== 'estante';
+  const { cuerpo: idCuerpo, frente: idFrente, fondo: idFondo } = mueble.materiales;
   const cuerpo = materiales.find((m) => m.id === mueble.materiales.cuerpo);
   const paraHumedad = materiales.find((m) => m.activo && m.tipo === 'tablero' && m.resisteHumedad && m.espesor === cuerpo?.espesor);
   const ver = (v: number) => (Number.isNaN(v) ? '–' : v);
@@ -154,23 +155,17 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
       <div className="flex flex-col gap-1">
         <h2 className="text-etiqueta">Tipo de mueble</h2>
         <div role="group" aria-label="Tipo de mueble" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {MUEBLES.map(({ tipo, corto, disponible }) => (
+          {MUEBLES.map(({ tipo, corto }) => (
             <button
               key={tipo}
               type="button"
-              disabled={!disponible}
               aria-pressed={tipo === mueble.tipo}
               onClick={() => tipo !== mueble.tipo && cambiarMueble(cambiarTipo(mueble, tipo))}
-              className={`${disponible ? 'flex' : 'hidden sm:flex'} min-h-10 flex-col justify-center rounded-sm border px-3 py-1 text-left text-etiqueta transition-colors disabled:cursor-not-allowed ${
-                tipo === mueble.tipo
-                  ? 'border-primario bg-primario text-sobre-primario'
-                  : disponible
-                    ? 'border-linea bg-papel hover:bg-papel-2'
-                    : 'border-linea bg-papel-2 text-tinta-2'
+              className={`min-h-10 rounded-sm border px-3 py-1 text-left text-etiqueta transition-colors ${
+                tipo === mueble.tipo ? 'border-primario bg-primario text-sobre-primario' : 'border-linea bg-papel hover:bg-papel-2'
               }`}
             >
               {corto}
-              {!disponible && <span className="text-[11px] font-normal">Próximamente</span>}
             </button>
           ))}
         </div>
@@ -204,7 +199,7 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
             {campoMedida('alto', 'Alto (H)', mueble.tipo === 'bajo' ? 'Del suelo a la encimera, incluida' : 'Vertical total')}
             {campoMedida('ancho', 'Ancho (A)', 'Profundidad')}
           </div>
-          <DiagramaEjes eje={eje} {...resultado.datos} />
+          <DiagramaEjes eje={eje} interior={esMesa ? undefined : resultado.datos} />
         </div>
         {mueble.tipo === 'bajo' && (
           <p className="text-chico text-tinta-2">
@@ -216,14 +211,18 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
       <Acordeon
         numero="02"
         titulo="Materiales"
-        resumen={`${espesor(mueble.materiales.cuerpo)} · ${espesor(mueble.materiales.frente)} · ${espesor(mueble.materiales.fondo)} mm`}
+        resumen={`${[idCuerpo, ...(usaFrente ? [idFrente] : []), ...(usaFondo ? [idFondo] : [])].map(espesor).join(' · ')} mm`}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <CampoMaterial etiqueta="Cuerpo" tipo="tablero" materiales={materiales} valor={mueble.materiales.cuerpo} alCambiar={(id) => material({ cuerpo: id })} />
-          <CampoMaterial etiqueta="Puertas y frentes" tipo="tablero" materiales={materiales} valor={mueble.materiales.frente} alCambiar={(id) => material({ frente: id })} />
-          <CampoMaterial etiqueta="Fondo" tipo="fondo" materiales={materiales} valor={mueble.materiales.fondo} alCambiar={(id) => material({ fondo: id })} />
+          <CampoMaterial etiqueta={esMesa ? 'Madera' : 'Cuerpo'} tipo={esMesa ? 'madera' : 'tablero'} materiales={materiales} valor={mueble.materiales.cuerpo} alCambiar={(id) => material({ cuerpo: id })} />
+          {usaFrente && (
+            <CampoMaterial etiqueta="Puertas y frentes" tipo="tablero" materiales={materiales} valor={mueble.materiales.frente} alCambiar={(id) => material({ frente: id })} />
+          )}
+          {usaFondo && (
+            <CampoMaterial etiqueta="Fondo" tipo="fondo" materiales={materiales} valor={mueble.materiales.fondo} alCambiar={(id) => material({ fondo: id })} />
+          )}
         </div>
-        {cuerpo && !cuerpo.resisteHumedad && paraHumedad && (
+        {esDeCocina(mueble.tipo) && cuerpo && !cuerpo.resisteHumedad && paraHumedad && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-chico text-tinta-2">
             En cocina conviene un tablero resistente a la humedad.
             <button type="button" className="min-h-8 font-semibold text-acento underline underline-offset-2" onClick={() => material({ cuerpo: paraHumedad.id })}>
@@ -233,34 +232,17 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
         )}
       </Acordeon>
 
-      <Acordeon
-        numero="03"
-        titulo={mueble.tipo === 'bajo' ? 'Puertas, cajones y repisas' : 'Puertas y repisas'}
-        resumen={
-          conCajones
-            ? plural(ver(opciones.cajones) as number, 'cajón', 'cajones')
-            : `${plural(ver(opciones.puertas) as number, 'puerta')} · ${plural(ver(opciones.repisas) as number, 'repisa')}`
-        }
-      >
-        {mueble.tipo === 'bajo' && (
-          <Segmentos
-            etiqueta="Frente del mueble"
-            valor={opciones.frente}
-            opciones={[['puertas', 'Puertas y repisas'], ['cajones', 'Cajones']]}
-            alCambiar={(frente) => opcion({ frente })}
-          />
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          {conCajones ? (
-            <CampoNumero etiqueta="Cajones" unidad="u." entero esValido={desdeUno} valor={opciones.cajones} alCambiar={(cajones) => opcion({ cajones })} />
-          ) : (
-            <>
-              <CampoNumero etiqueta="Puertas" unidad="u." entero esValido={desdeCero} valor={opciones.puertas} alCambiar={(puertas) => opcion({ puertas })} />
-              <CampoNumero etiqueta="Repisas" unidad="u." entero esValido={desdeCero} valor={opciones.repisas} alCambiar={(repisas) => opcion({ repisas })} />
-            </>
-          )}
-        </div>
-      </Acordeon>
+      {!esMesa && (
+        <Acordeon numero="03" titulo={TITULO_OPCIONES[mueble.tipo]} resumen={resumenOpciones(mueble)}>
+          <OpcionesMueble mueble={mueble} alCambiar={opcion} />
+        </Acordeon>
+      )}
+      {esMesa && (
+        <p className="text-chico text-tinta-2">
+          Patas de {p.mesaPata} × {p.mesaPata} mm y vuelo de {p.mesaVuelo} mm por lado; se cambian en Configuración. Los faldones van a tope:
+          si los unes con espiga, súmales dos veces el largo de la espiga.
+        </p>
+      )}
     </div>
   );
 }
@@ -283,9 +265,11 @@ function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
           <div className="grid grid-cols-2 gap-2">
             <Cifra etiqueta="Total de piezas" valor={String(contar(piezas))} detalle={plural(piezas.length, 'tipo')} />
             {datos.corredera && <Cifra etiqueta="Corredera" valor={`${datos.corredera} mm`} detalle="1 par por cajón" />}
-            {areaPorMaterial(piezas).map(({ materialId, area }) => {
+            {datos.tubo && <Cifra etiqueta="Tubo de colgar" valor={`${datos.tubo.largo} mm`} detalle={plural(datos.tubo.cantidad, 'unidad', 'unidades')} />}
+            {datos.luz && <Cifra etiqueta="Luz entre repisas" valor={`${datos.luz} mm`} />}
+            {areaPorMaterial(piezas).map(({ clave, materialId, espesor, area }) => {
               const m = configuracion.materiales.find((x) => x.id === materialId);
-              return <Cifra key={materialId} etiqueta={`${m?.nombre} ${m?.espesor} mm`} valor={`${area.toFixed(2)} m²`} detalle={m?.color} />;
+              return <Cifra key={clave} etiqueta={`${m?.nombre} ${espesor} mm`} valor={`${area.toFixed(2)} m²`} detalle={m?.color} />;
             })}
           </div>
           <div className="panel overflow-x-auto">

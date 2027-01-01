@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { MUEBLES } from '../src/catalogo/muebles';
 import { leerNumero } from '../src/interfaz/numero';
 import { calcular } from '../src/motor';
-import { cambiarTipo, crearMueble, duplicarMueble } from '../src/proyecto';
+import type { Mueble, Parametros } from '../src/motor/tipos';
+import { cambiarTipo, completarConfiguracion, completarMueble, crearMueble, duplicarMueble } from '../src/proyecto';
 import { configuracion, errores } from './ayudas';
 
 describe('leerNumero', () => {
@@ -27,10 +28,10 @@ describe('leerNumero', () => {
 });
 
 describe('muebles del proyecto', () => {
-  it('todo mueble disponible se calcula sin errores con sus valores iniciales', () => {
-    const disponibles = MUEBLES.filter((m) => m.disponible);
-    expect(disponibles.map((m) => m.tipo)).toEqual(['bajo', 'alto']);
-    for (const { tipo } of disponibles) expect(errores(calcular(crearMueble(tipo), configuracion()))).toEqual([]);
+  it.each(MUEBLES.map((m) => m.tipo))('%s se calcula sin errores con sus valores iniciales', (tipo) => {
+    const r = calcular(crearMueble(tipo), configuracion());
+    expect(errores(r)).toEqual([]);
+    expect(r.piezas.length).toBeGreaterThan(0);
   });
   it('al cambiar de tipo toma las medidas del nuevo si no se tocaron', () => {
     const m = cambiarTipo(crearMueble('bajo'), 'alto');
@@ -39,6 +40,26 @@ describe('muebles del proyecto', () => {
   it('al cambiar de tipo conserva lo que escribió el usuario', () => {
     const editado = { ...crearMueble('bajo'), nombre: 'Lavadero', medidas: { largo: 950, alto: 900, ancho: 600 } };
     expect(cambiarTipo(editado, 'alto')).toMatchObject({ nombre: 'Lavadero', medidas: { largo: 950, alto: 900, ancho: 600 } });
+  });
+  it.each(MUEBLES.flatMap((a) => MUEBLES.map((b) => [a.tipo, b.tipo] as const)))('cambiar de %s a %s no deja errores', (a, b) => {
+    expect(errores(calcular(cambiarTipo(crearMueble(a), b), configuracion()))).toEqual([]);
+  });
+  it('entre muebles de cocina conserva puertas y repisas', () => {
+    const m = crearMueble('bajo');
+    expect(cambiarTipo({ ...m, opciones: { ...m.opciones, puertas: 3 } }, 'alto').opciones.puertas).toBe(3);
+  });
+  it('un mueble guardado en una versión anterior recibe las opciones que le faltan', () => {
+    const { modulos: _, tubos: __, ...opciones } = crearMueble('bajo').opciones;
+    const viejo = { ...crearMueble('bajo'), opciones } as Mueble;
+    expect(completarMueble(viejo)).toEqual({ ...viejo, opciones: { ...opciones, modulos: 1, tubos: 0 } });
+  });
+  it('una configuración guardada antes recibe parámetros y materiales nuevos, sin perder los cambios', () => {
+    const { techo: _, ...parametros } = { ...configuracion().parametros, z: 150 };
+    const materiales = configuracion().materiales.filter((m) => m.tipo !== 'madera').map((m) => ({ ...m, color: 'Gris' }));
+    const c = completarConfiguracion({ parametros: parametros as Parametros, materiales });
+    expect(c.parametros).toMatchObject({ z: 150, techo: 2400 });
+    expect(c.materiales.slice(0, materiales.length)).toEqual(materiales);
+    expect(c.materiales.some((m) => m.tipo === 'madera')).toBe(true);
   });
   it('duplicar crea un mueble independiente', () => {
     const original = crearMueble('bajo');

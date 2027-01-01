@@ -11,7 +11,7 @@ Funciona completa en el navegador: los proyectos se guardan en el equipo de quie
 | --- | --- | --- |
 | 1 | Motor: mueble bajo y alto de cocina | Lista |
 | 2 | Pantallas, guardado local, archivo de proyecto y CSV | Lista |
-| 3 | Ropero, estante, cómoda, escritorio y mesa | Pendiente |
+| 3 | Ropero, estante, cómoda, escritorio y mesa | Lista |
 | 4 | Metros de canto y herrajes | Pendiente |
 | 5 | Plano de corte | Pendiente |
 | 6 | Vista 3D | Pendiente |
@@ -48,5 +48,5 @@ pruebas/        cálculo, archivos y recorrido en navegador (e2e/)
 docs/           diseño y plan
 ```
 
-Para agregar un mueble: escribe su fórmula en `src/motor`, regístrala en `src/motor/index.ts` y márcalo
-como `disponible` en `src/catalogo/muebles.ts`.
+Para agregar un mueble: escribe su fórmula en `src/motor`, regístrala en `src/motor/index.ts`, agrega su
+ficha en `src/catalogo/muebles.ts` y sus campos en `src/interfaz/componentes/OpcionesMueble.tsx`.

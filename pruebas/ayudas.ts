@@ -1,3 +1,4 @@
+import { fichaDe } from '../src/catalogo/muebles';
 import { MATERIALES_INICIALES } from '../src/catalogo/materiales';
 import { PARAMETROS_INICIALES } from '../src/catalogo/parametros';
 import type { Configuracion, Mueble, Opciones, Parametros, Resultado } from '../src/motor/tipos';
@@ -24,7 +25,7 @@ export function mueble({ medidas = [800, 900, 600], materiales, opciones, ...res
     ...resto,
     medidas: { largo: medidas[0], alto: medidas[1], ancho: medidas[2] },
     materiales: { cuerpo: 'mdp-blanco-18', frente: 'mdp-blanco-18', fondo: 'mdf-blanco-3', ...materiales },
-    opciones: { frente: 'puertas', puertas: 2, repisas: 1, cajones: 3, llegaAlTecho: false, ...opciones },
+    opciones: { ...fichaDe('bajo').opciones, ...opciones },
   };
 }
 
