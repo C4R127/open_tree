@@ -1,0 +1,50 @@
+# Comprueba cada PR y publica en GitHub Pages cada cambio en main.
+name: Comprobar y publicar
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  publicar:
+    # Solo se publica lo que pasó todas las pruebas.
+    needs: comprobar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacion.outputs.page_url }}
+    # Una publicación a la vez; la que está en curso termina.
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - id: publicacion
+        uses: actions/deploy-pages@v5
