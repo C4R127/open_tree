@@ -1,5 +1,5 @@
 import { redondearAbajo } from './numeros';
-import type { Cantos, GrupoPieza, Material, Medidas, Mueble, Parametros, Pieza } from './tipos';
+import type { Cantos, GrupoPieza, Material, Medidas, Mueble, Orientacion, Parametros, Pieza, Punto } from './tipos';
 
 /** Datos ya resueltos con los que trabaja la fórmula de cada mueble. */
 export interface Contexto {
@@ -27,8 +27,9 @@ export const GRUESO_4_LADOS: Cantos = { largo1: 'grueso', largo2: 'grueso', anch
 interface DatosPieza {
   nombre: string;
   grupo: GrupoPieza;
-  /** Unidades por mueble. */
-  cantidad: number;
+  orientacion: Orientacion;
+  /** Dónde va cada unidad. Su número es la cantidad por mueble. */
+  en: Punto[];
   largo: number;
   ancho: number;
   material: Material;
@@ -61,7 +62,7 @@ export function crearPieza({ mueble, parametros }: Contexto, datos: DatosPieza):
     muebleId: mueble.id,
     nombre,
     grupo: datos.grupo,
-    cantidad: datos.cantidad * mueble.cantidad,
+    cantidad: datos.en.length * mueble.cantidad,
     final: { largo, ancho, espesor: datos.espesor ?? material.espesor },
     corte: {
       // El canto pegado en los lados cortos alarga la pieza; el de los largos la ensancha.
@@ -72,5 +73,7 @@ export function crearPieza({ mueble, parametros }: Contexto, datos: DatosPieza):
     materialId: material.id,
     puedeGirar: !material.conVeta,
     veta: datos.veta ?? 'largo',
+    orientacion: datos.orientacion,
+    posicion: datos.en,
   };
 }

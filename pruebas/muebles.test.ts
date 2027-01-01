@@ -80,7 +80,7 @@ describe('prueba completa 2: ropero', () => {
     expect(errores(calcular(armar('ropero', [1800, 2400, 600], { ...datos, sistema: 'corredizas', puertas: 3 }), conf))).toEqual([]);
   });
   it.each([
-    [{ modulos: 0 }], [{ puertas: 0 }], [{ cajones: -1 }], [{ tubos: 1.5 }], [{ sistema: 'corredizas', puertas: 1 }],
+    [{ modulos: 0 }], [{ repisas: 99999999 }], [{ puertas: 0 }], [{ cajones: -1 }], [{ tubos: 1.5 }], [{ sistema: 'corredizas', puertas: 1 }],
   ] as Partial<Opciones>[][])('cantidad no válida: %j', (opciones) => {
     expect(errores(calcular(armar('ropero', [1800, 2400, 600], { ...datos, ...opciones }), conf))).toEqual(['cantidad-invalida']);
   });

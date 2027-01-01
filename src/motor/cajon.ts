@@ -39,12 +39,17 @@ export function calcularCajon({ Wo, Pd, hf, e }: HuecoCajon, { hc }: Parametros)
 }
 
 interface GrupoCajones extends Omit<HuecoCajon, 'e'> {
-  cantidad: number;
   frente: { nombre: string; largo: number };
+  /** Un cajón por lugar: esquina inferior izquierda de su frente y borde izquierdo de su hueco. */
+  lugares: { x: number; y: number; hueco: number }[];
+  /** Cara trasera del frente. */
+  zFrente: number;
+  /** Hasta dónde llega la caja por delante. */
+  zCaja: number;
 }
 
-/** Agrega al despiece `cantidad` cajones iguales, con su frente, su caja y sus avisos. */
-export function agregarCajones(despiece: Despiece, ctx: Contexto, { Wo, cantidad, frente, ...hueco }: GrupoCajones): void {
+/** Agrega al despiece los cajones, todos iguales, con su frente, su caja y sus avisos. */
+export function agregarCajones(despiece: Despiece, ctx: Contexto, { Wo, frente, lugares, zFrente, zCaja, ...hueco }: GrupoCajones): void {
   const { cuerpo, fondo, parametros } = ctx;
   const hf = redondearAbajo(hueco.hf);
   const Pd = redondearAbajo(hueco.Pd);
@@ -55,16 +60,29 @@ export function agregarCajones(despiece: Despiece, ctx: Contexto, { Wo, cantidad
     despiece.avisos.push(avisoSinCorredera(Pd));
     return;
   }
+  const e = cuerpo.espesor;
+  // La caja va por encima del piso del mueble, que tapa la parte baja del primer frente.
+  const cajas = lugares.map(({ y, hueco: x }) => ({ x: x + parametros.hc, y: y + e + fondo.espesor, z: zCaja - caja.Lc }));
   const deCaja = { grupo: 'cajones', material: cuerpo, cantos: DELGADO_1_LARGO } as const;
   despiece.piezas.push(
     crearPieza(ctx, {
-      nombre: frente.nombre, grupo: 'frentes', material: ctx.frente, cantos: GRUESO_4_LADOS, cantidad, largo: frente.largo, ancho: hf,
+      nombre: frente.nombre, grupo: 'frentes', material: ctx.frente, cantos: GRUESO_4_LADOS, largo: frente.largo, ancho: hf,
+      orientacion: 'frontalHorizontal', en: lugares.map(({ x, y }) => ({ x, y, z: zFrente })),
       // La veta horizontal corre a lo ancho del mueble, que es el largo del frente.
       veta: ctx.mueble.opciones.vetaCajones === 'vertical' ? 'ancho' : 'largo',
     }),
-    crearPieza(ctx, { ...deCaja, nombre: 'Lateral de cajón', cantidad: 2 * cantidad, largo: caja.Lc, ancho: caja.hb }),
-    crearPieza(ctx, { ...deCaja, nombre: 'Frente interior y trasera', cantidad: 2 * cantidad, largo: caja.largoFrente, ancho: caja.hb }),
-    crearPieza(ctx, { nombre: 'Fondo de cajón', grupo: 'cajones', cantidad, largo: caja.anchoFondo, ancho: caja.Lc, material: fondo }),
+    crearPieza(ctx, { ...deCaja, 
+      nombre: 'Lateral de cajón', largo: caja.Lc, ancho: caja.hb,
+      orientacion: 'costado', en: cajas.flatMap((c) => [c, { ...c, x: c.x + caja.anchoFondo - e }]),
+    }),
+    crearPieza(ctx, { ...deCaja, 
+      nombre: 'Frente interior y trasera', largo: caja.largoFrente, ancho: caja.hb,
+      orientacion: 'frontalHorizontal', en: cajas.flatMap((c) => [{ ...c, x: c.x + e, z: zCaja - e }, { ...c, x: c.x + e }]),
+    }),
+    crearPieza(ctx, { 
+      nombre: 'Fondo de cajón', grupo: 'cajones', largo: caja.anchoFondo, ancho: caja.Lc, material: fondo,
+      orientacion: 'horizontal', en: cajas.map((c) => ({ ...c, y: c.y - fondo.espesor })),
+    }),
   );
   despiece.datos.corredera = caja.Lc;
 }

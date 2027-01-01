@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { Plancha } from '../../corte/optimizador';
 import { medida } from '../textos';
+import { useTamano } from '../useTamano';
 
 interface Props {
   plancha: Plancha;
@@ -17,12 +18,7 @@ const TEXTO = 11;
 /** Plancha a escala. Las piezas también están en la lista, que es la vía para teclado y lector de pantalla. */
 export function DibujoPlancha({ plancha, tamano, refilado, elegida, alElegir, descripcion }: Props) {
   const ref = useRef<SVGSVGElement>(null);
-  const [ancho, setAncho] = useState(600);
-  useEffect(() => {
-    const observador = new ResizeObserver(([e]) => e && e.contentRect.width > 0 && setAncho(e.contentRect.width));
-    observador.observe(ref.current!);
-    return () => observador.disconnect();
-  }, []);
+  const { ancho } = useTamano(ref, { ancho: 600, alto: 500 });
 
   const px = tamano.largo / ancho;
   const letra = TEXTO * px;

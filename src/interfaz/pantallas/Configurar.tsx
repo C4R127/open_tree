@@ -11,6 +11,7 @@ import { DiagramaEjes, type Eje } from '../componentes/DiagramaEjes';
 import { Icono } from '../componentes/Icono';
 import { Acordeon, Avisos, Cabecera, Cifra, Confirmar, Dialogo, Marca } from '../componentes/marco';
 import { TarjetasMueble } from '../componentes/TiposMueble';
+import { Visor } from '../../visor3d/Visor';
 import { useEstado, type MuebleCalculado } from '../estado';
 import { areaPorMaterial, contar, medida, metros, plural } from '../textos';
 import { SinProyecto } from './SinProyecto';
@@ -76,7 +77,7 @@ export function PantallaConfigurar() {
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* La clave reinicia los campos al cambiar de mueble. */}
         <Formulario key={mueble.id} actual={actual} />
-        <Resumen actual={actual} />
+        <Resumen key={`resumen-${mueble.id}`} actual={actual} />
       </div>
 
       {agregando && (
@@ -269,9 +270,10 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
   );
 }
 
-function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
+function Resumen({ actual }: { actual: MuebleCalculado }) {
   const { configuracion } = useEstado();
-  const { piezas, datos } = resultado;
+  const { piezas, datos } = actual.resultado;
+  const [elegida, setElegida] = useState<string>();
   return (
     <section className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-6">
       <div className="flex items-baseline justify-between gap-3">
@@ -284,6 +286,7 @@ function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
         <p className="panel p-4 text-tinta-2">Corrige los errores marcados para ver las piezas.</p>
       ) : (
         <>
+          <Visor actual={actual} elegida={elegida} alElegir={setElegida} />
           <div className="grid grid-cols-2 gap-2">
             <Cifra etiqueta="Total de piezas" valor={String(contar(piezas))} detalle={plural(piezas.length, 'tipo')} />
             {datos.corredera && <Cifra etiqueta="Corredera" valor={`${datos.corredera} mm`} detalle="1 par por cajón" />}
@@ -308,8 +311,10 @@ function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
               </thead>
               <tbody className="divide-y divide-linea">
                 {piezas.map((p) => (
-                  <tr key={p.id}>
-                    <td className="px-3 py-1.5 text-chico">{p.nombre}</td>
+                  <tr key={p.id} onClick={() => setElegida(p.id)} className={`cursor-pointer ${p.id === elegida ? 'bg-acento-suave' : 'hover:bg-papel-2'}`}>
+                    <td className="px-3 py-1.5 text-chico">
+                      <button type="button" aria-pressed={p.id === elegida} className="rounded-sm text-left">{p.nombre}</button>
+                    </td>
                     <td className="px-2 py-1.5 text-right font-mono text-cifra-chica tabular-nums">{p.cantidad}</td>
                     <td className="px-3 py-1.5 text-right font-mono text-cifra-chica whitespace-nowrap tabular-nums">{medida(p.corte)}</td>
                   </tr>
@@ -319,10 +324,6 @@ function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
           </div>
         </>
       )}
-      <p className="flex gap-2 text-chico text-tinta-2">
-        <Icono nombre="schedule" className="mt-px size-4" />
-        La vista 3D llegará en una próxima fase.
-      </p>
     </section>
   );
 }

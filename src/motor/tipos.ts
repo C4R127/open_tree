@@ -157,6 +157,23 @@ export interface Mueble {
 
 export type GrupoPieza = 'cuerpo' | 'frentes' | 'cajones' | 'fondo';
 
+/** Punto en mm: `x` de izquierda a derecha, `y` hacia arriba y `z` de la pared al frente. */
+export interface Punto {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * Cómo va puesta la pieza, siempre paralela a los ejes:
+ * - `lateral`: de pie y de perfil, como un lateral o un divisor.
+ * - `horizontal`: acostada, como un piso o una repisa.
+ * - `frontalVertical`: de frente, con el largo hacia arriba, como una puerta.
+ * - `frontalHorizontal`: de frente, con el largo a lo ancho del mueble, como un zócalo.
+ * - `costado`: de perfil, con el largo hacia el fondo, como el lateral de un cajón.
+ */
+export type Orientacion = 'lateral' | 'horizontal' | 'frontalVertical' | 'frontalHorizontal' | 'costado';
+
 export interface Pieza {
   id: string;
   muebleId: string;
@@ -171,6 +188,9 @@ export interface Pieza {
   puedeGirar: boolean;
   /** Lado de la pieza que sigue la veta de la plancha. */
   veta: 'largo' | 'ancho';
+  orientacion: Orientacion;
+  /** Esquina izquierda, inferior y trasera de cada unidad, en un solo mueble. */
+  posicion: Punto[];
 }
 
 export interface Aviso {

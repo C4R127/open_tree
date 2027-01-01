@@ -42,6 +42,9 @@ export const errorMaterialNoSirve = (esMesa: boolean) =>
   error('material-no-sirve', 'Elige otro material',
     esMesa ? 'La mesa se calcula solo en madera maciza.' : 'La madera maciza se usa solo en mesas.');
 
+/** Tope de puertas, repisas o cajones en un mueble: muy por encima de uno real. */
+const CANTIDAD_MAXIMA = 500;
+
 /** Revisa lo que escribió el usuario, antes de calcular nada. */
 export function validarEntrada({ medidas, cantidad, opciones }: Mueble, { cantidades }: FormulaMueble): Aviso[] {
   const nombres = [['Largo', medidas.largo], ['Alto', medidas.alto], ['Ancho', medidas.ancho]] as const;
@@ -52,9 +55,9 @@ export function validarEntrada({ medidas, cantidad, opciones }: Mueble, { cantid
 
   const todas: ReturnType<typeof cantidades> = [['Cantidad de muebles', cantidad, 1], ...cantidades(opciones)];
   const mala = todas.find(([, valor, minimo]) => !esCantidadValida(valor, minimo));
-  return mala
-    ? [error('cantidad-invalida', 'Revisa las cantidades', `${mala[0]}: escribe un número entero desde ${mala[2]}.`)]
-    : [];
+  if (mala) return [error('cantidad-invalida', 'Revisa las cantidades', `${mala[0]}: escribe un número entero desde ${mala[2]}.`)];
+  const excesiva = cantidades(opciones).find(([, valor]) => valor > CANTIDAD_MAXIMA);
+  return excesiva ? [error('cantidad-invalida', 'Revisa las cantidades', `${excesiva[0]}: el máximo es ${CANTIDAD_MAXIMA}.`)] : [];
 }
 
 /** Revisa las piezas ya calculadas. Es común a todos los muebles. */

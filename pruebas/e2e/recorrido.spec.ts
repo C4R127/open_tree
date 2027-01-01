@@ -371,7 +371,7 @@ test('plano: funciona aunque el navegador no permita trabajadores', async ({ pag
 test('la veta de los cajones se elige solo si el frente tiene veta', async ({ page }) => {
   await empezar(page, 'Cómoda');
   await expect(page.getByLabel('Veta en frentes de cajón')).toBeHidden();
-  await page.getByLabel('Puertas y frentes').selectOption('mdp-roble-18');
+  await page.getByLabel('Puertas y frentes', { exact: true }).selectOption('mdp-roble-18');
   await page.getByLabel('Veta en frentes de cajón').selectOption('vertical');
   await menu(page, /Plano/);
   await page.getByRole('button', { name: /Melamina MDP Roble/ }).click();
