@@ -123,7 +123,7 @@
     @apply border border-linea bg-fondo;
   }
   @media (min-width: 64rem) {
-    select.campo, input.campo.texto {
+    select.campo, .campo.texto {
       font-size: 14px;
     }
   }

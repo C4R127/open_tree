@@ -16,12 +16,18 @@ const Etiqueta = ({ etiqueta, ayuda, etiquetaOculta, id }: PropsEtiqueta & { id:
   </span>
 );
 
-export function CampoTexto({ etiqueta, ayuda, valor, alCambiar }: PropsEtiqueta & { valor: string; alCambiar: (v: string) => void }) {
+export function CampoTexto({
+  etiqueta, ayuda, valor, alCambiar, multilinea = false,
+}: PropsEtiqueta & { valor: string; alCambiar: (v: string) => void; multilinea?: boolean }) {
   const id = useId();
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <Etiqueta id={id} etiqueta={etiqueta} ayuda={ayuda} />
-      <input id={id} type="text" className="campo texto" value={valor} onChange={(e) => alCambiar(e.target.value)} />
+      {multilinea ? (
+        <textarea id={id} rows={3} className="campo texto" value={valor} onChange={(e) => alCambiar(e.target.value)} />
+      ) : (
+        <input id={id} type="text" className="campo texto" value={valor} onChange={(e) => alCambiar(e.target.value)} />
+      )}
     </div>
   );
 }

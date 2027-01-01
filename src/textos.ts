@@ -1,4 +1,4 @@
-import type { Cantos, Pieza } from '../motor/tipos';
+import type { Cantos, Pieza } from './motor/tipos';
 
 export const plural = (n: number, uno: string, varios = `${uno}s`) => `${n} ${n === 1 ? uno : varios}`;
 

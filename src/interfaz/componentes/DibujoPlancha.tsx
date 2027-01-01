@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { Plancha } from '../../corte/optimizador';
-import { medida } from '../textos';
+import { medida } from '../../textos';
 import { useTamano } from '../useTamano';
 
 interface Props {

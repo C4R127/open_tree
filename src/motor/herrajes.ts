@@ -30,8 +30,8 @@ const anchoDeFrente = ({ nombre, final }: Pieza) => (nombre.startsWith('Frente d
 /** Cantidades sugeridas de herrajes para todas las unidades de un mueble. */
 export function calcularHerrajes({ mueble, frente, medidas, parametros: p }: Contexto, { piezas, datos, uniones }: Despiece): Herraje[] {
   const herrajes: Herraje[] = [];
-  const agregar = (id: string, nombre: string, detalle: string, cantidad: number, unidad: Herraje['unidad'] = 'u.') => {
-    if (cantidad > 0) herrajes.push({ id, nombre, detalle, cantidad, unidad });
+  const agregar = (id: string, nombre: string, detalle: string, cantidad: number, unidad: Herraje['unidad'] = 'u.', precioClave = id, factor = 1) => {
+    if (cantidad > 0) herrajes.push({ id, nombre, detalle, cantidad, unidad, precioClave, factor });
   };
   const buscar = (nombre: string) => piezas.find((x) => x.nombre === nombre);
 
@@ -43,7 +43,7 @@ export function calcularHerrajes({ mueble, frente, medidas, parametros: p }: Con
   const hoja = buscar('Hoja corrediza');
   if (hoja) {
     const hojas = hoja.cantidad / mueble.cantidad;
-    agregar(`kit-corredizo-${medidas.largo}-${hojas}`, 'Kit corredizo', `Largo ${medidas.largo} mm, ${hojas} hojas`, mueble.cantidad);
+    agregar(`kit-corredizo-${medidas.largo}-${hojas}`, 'Kit corredizo', `Largo ${medidas.largo} mm, ${hojas} hojas`, mueble.cantidad, 'u.', 'kit-corredizo');
   }
 
   if (datos.corredera) {
@@ -61,7 +61,7 @@ export function calcularHerrajes({ mueble, frente, medidas, parametros: p }: Con
   }
   agregar('soporte-repisa', 'Soporte de repisa', `${p.soportesPorRepisa} por repisa`, (buscar('Repisa')?.cantidad ?? 0) * p.soportesPorRepisa);
   if (datos.tubo) {
-    agregar(`tubo-${datos.tubo.largo}`, 'Tubo de colgar', `Cortado a ${datos.tubo.largo} mm`, datos.tubo.cantidad);
+    agregar(`tubo-${datos.tubo.largo}`, 'Tubo de colgar', `Cortado a ${datos.tubo.largo} mm`, datos.tubo.cantidad, 'u.', 'tubo', datos.tubo.largo / 1000);
     agregar('soporte-tubo', 'Soporte de tubo', `${p.soportesPorTubo} por tubo`, datos.tubo.cantidad * p.soportesPorTubo);
   }
   if (mueble.tipo === 'alto') agregar('soporte-colgar', 'Soporte de colgar', `${p.soportesColgar} por mueble`, mueble.cantidad * p.soportesColgar);

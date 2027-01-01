@@ -1,13 +1,15 @@
 import { generarCsvCompra } from '../../exportar/csv';
 import { metrosDeCanto } from '../../motor/cantos';
-import { bisagrasDePuerta, sumarHerrajes } from '../../motor/herrajes';
+import { herrajesDelProyecto } from '../../costos/herrajes';
+import { bisagrasDePuerta } from '../../motor/herrajes';
+import { BotonPdfTaller } from '../componentes/BotonPdf';
 import { CampoNumero, Segmentos } from '../componentes/campos';
 import { Icono } from '../componentes/Icono';
 import { ListaIncompleta, tieneError } from '../componentes/ListaIncompleta';
 import { Cabecera, Cifra, Marca } from '../componentes/marco';
 import { descargar, nombreArchivo } from '../descargar';
 import { useEstado } from '../estado';
-import { medida, metros, plural } from '../textos';
+import { medida, metros, plural } from '../../textos';
 import { SinProyecto } from './SinProyecto';
 
 export function PantallaHerrajes() {
@@ -16,11 +18,7 @@ export function PantallaHerrajes() {
 
   const { parametros: p } = configuracion;
   const cantos = metrosDeCanto(muebles.flatMap((m) => m.resultado.piezas), configuracion);
-  const herrajes = sumarHerrajes(muebles.map((m) => m.resultado.herrajes)).map((h) => ({
-    ...h,
-    sugerida: h.cantidad,
-    cantidad: proyecto.herrajes[h.id] ?? h.cantidad,
-  }));
+  const herrajes = herrajesDelProyecto(proyecto, muebles);
   const hayCambios = herrajes.some((h) => h.cantidad !== h.sugerida);
 
   const compra = (canto: 'grueso' | 'delgado') => cantos.filter((c) => c.canto === canto).reduce((s, c) => s + c.compra, 0);
@@ -38,6 +36,7 @@ export function PantallaHerrajes() {
         marca={<Marca>Lista de compra</Marca>}
         detalle="Suma todos los muebles del proyecto. Las cantidades de herrajes son sugeridas y puedes cambiarlas."
       >
+        <BotonPdfTaller />
         <button
           type="button"
           className="boton boton-primario"

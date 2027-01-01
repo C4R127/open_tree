@@ -29,6 +29,8 @@ export interface Material {
   resisteHumedad: boolean;
   /** kg/m³. `null` si no se conoce: entonces el peso de las puertas no se evalúa. */
   densidad: number | null;
+  /** Por plancha; en la madera maciza, por pie tablar. */
+  precio: number;
   activo: boolean;
 }
 
@@ -106,10 +108,33 @@ export interface Parametros {
   jaladorLimite: number;
 }
 
+/** Cómo se pasa del costo al precio. Cada proyecto puede cambiarlo. */
+export interface Comercial {
+  moneda: string;
+  /** Planchas enteras, o solo el área usada más la merma. */
+  cobro: 'plancha' | 'area';
+  /** % sobre el precio de venta. */
+  margen: number;
+  impuesto: number;
+  merma: number;
+  plazo: string;
+  vigencia: string;
+}
+
+/** Datos del taller que aparecen en la cotización. */
+export interface Taller {
+  nombre: string;
+  contacto: string;
+}
+
 /** Todo lo que el motor necesita saber además del mueble. */
 export interface Configuracion {
   parametros: Parametros;
   materiales: Material[];
+  /** Precio de cantos y herrajes, por clave. Lo que falta vale 0. */
+  precios: Record<string, number>;
+  comercial: Comercial;
+  taller: Taller;
 }
 
 export interface Medidas {
@@ -208,6 +233,10 @@ export interface Herraje {
   /** Ya incluye la cantidad de muebles. */
   cantidad: number;
   unidad: 'u.' | 'pares';
+  /** Clave de su precio en Configuración. */
+  precioClave: string;
+  /** Cuántas veces se cobra ese precio por unidad: los metros de un tubo, o 1. */
+  factor: number;
 }
 
 export interface Resultado {

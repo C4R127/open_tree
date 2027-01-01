@@ -15,7 +15,7 @@ Funciona completa en el navegador: los proyectos se guardan en el equipo de quie
 | 4 | Metros de canto y herrajes | Lista |
 | 5 | Plano de corte | Lista |
 | 6 | Vista 3D | Lista |
-| 7 | Cotización y PDF | Pendiente |
+| 7 | Cotización y PDF | Lista |
 
 Las holguras y descuentos son valores de partida. Antes de producir, fabrica un mueble pequeño con
 estas medidas para confirmarlos en tu taller.
@@ -42,7 +42,8 @@ src/
   corte/        optimizador del plano de corte, en segundo plano
   visor3d/      modelo 3D y vistas planas con cotas
   catalogo/     muebles, materiales y parámetros iniciales
-  exportar/     CSV y archivo de proyecto
+  costos/       cotización y lo que ve el cliente
+  exportar/     CSV, PDF y archivo de proyecto
   interfaz/     pantallas y componentes
   almacen.ts    guardado en el navegador (IndexedDB)
   proyecto.ts   crear, duplicar y cambiar muebles

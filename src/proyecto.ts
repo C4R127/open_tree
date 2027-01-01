@@ -1,7 +1,8 @@
 import { MATERIALES_INICIALES } from './catalogo/materiales';
 import { esDeCocina, fichaDe } from './catalogo/muebles';
 import { PARAMETROS_INICIALES } from './catalogo/parametros';
-import type { Configuracion, Mueble, TipoMueble } from './motor/tipos';
+import { COMERCIAL_INICIAL, TALLER_INICIAL } from './catalogo/precios';
+import type { Comercial, Configuracion, Mueble, TipoMueble } from './motor/tipos';
 
 export interface Proyecto {
   id: string;
@@ -11,7 +12,26 @@ export interface Proyecto {
   muebles: Mueble[];
   /** Cantidades de herrajes que el usuario cambió, por id de herraje. */
   herrajes: Record<string, number>;
+  cotizacion: DatosCotizacion;
 }
+
+export interface DatosCotizacion {
+  /** Lo que este proyecto cambia de los valores de Configuración. */
+  ajustes: Partial<Comercial>;
+  /** Precios solo para este proyecto, por clave de concepto. */
+  precios: Record<string, number>;
+  /** Importes del proyecto completo. */
+  corte: number;
+  manoObra: number;
+  otros: number;
+  numero: string;
+  cliente: string;
+  notas: string;
+}
+
+const COTIZACION_VACIA: DatosCotizacion = {
+  ajustes: {}, precios: {}, corte: 0, manoObra: 0, otros: 0, numero: '', cliente: '', notas: '',
+};
 
 /** `crypto.randomUUID` solo existe en páginas seguras; en una red local por http no está. */
 export const nuevoId = (): string =>
@@ -23,6 +43,7 @@ export const crearProyecto = (nombre: string, muebles: Mueble[] = []): Proyecto 
   modificado: Date.now(),
   muebles,
   herrajes: {},
+  cotizacion: COTIZACION_VACIA,
 });
 
 export function crearMueble(tipo: TipoMueble): Mueble {
@@ -69,15 +90,21 @@ export const completarMueble = (mueble: Mueble): Mueble => ({
   opciones: { ...fichaDe(mueble.tipo).opciones, ...mueble.opciones },
 });
 
-/** Un proyecto guardado en una versión anterior no tiene cantidades de herrajes. */
+/** Un proyecto guardado en una versión anterior no tiene cantidades de herrajes ni cotización. */
 export const completarProyecto = (proyecto: Proyecto): Proyecto => ({
   ...proyecto,
   muebles: proyecto.muebles.map(completarMueble),
   herrajes: proyecto.herrajes ?? {},
+  cotizacion: { ...COTIZACION_VACIA, ...proyecto.cotizacion },
 });
 
 /** Una configuración guardada en una versión anterior recibe los parámetros y materiales nuevos. */
-export const completarConfiguracion = ({ parametros, materiales }: Configuracion): Configuracion => ({
+export const completarConfiguracion = ({
+  parametros, materiales, precios, comercial, taller,
+}: Pick<Configuracion, 'parametros' | 'materiales'> & Partial<Configuracion>): Configuracion => ({
   parametros: { ...PARAMETROS_INICIALES, ...parametros },
-  materiales: [...materiales, ...MATERIALES_INICIALES.filter((nuevo) => !materiales.some((m) => m.id === nuevo.id))],
+  precios: precios ?? {},
+  comercial: { ...COMERCIAL_INICIAL, ...comercial },
+  taller: { ...TALLER_INICIAL, ...taller },
+  materiales: [...materiales.map((m) => ({ ...m, precio: m.precio ?? 0 })), ...MATERIALES_INICIALES.filter((nuevo) => !materiales.some((m) => m.id === nuevo.id))],
 });

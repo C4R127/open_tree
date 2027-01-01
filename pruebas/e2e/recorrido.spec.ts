@@ -4,6 +4,9 @@ import { expect, test, type Page } from '@playwright/test';
 const menu = (page: Page, nombre: RegExp) =>
   page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: nombre }).filter({ visible: true }).click();
 
+/** En celular, Configuración está arriba, fuera del menú principal. */
+const irAConfiguracion = (page: Page) => page.getByRole('link', { name: 'Configuración', exact: true }).filter({ visible: true }).click();
+
 const empezar = async (page: Page, tipo = 'Bajo de cocina') => {
   await page.goto('/');
   await page.getByRole('button', { name: new RegExp(tipo) }).click();
@@ -91,6 +94,8 @@ test('conserva el proyecto con varios muebles al recargar', async ({ page }) => 
   await page.getByRole('dialog').getByRole('button', { name: 'Alto de cocina' }).click();
   await expect(page.getByLabel('Alto (H)')).toHaveValue('700');
   await page.getByLabel('Alto (H)').fill('720');
+  // Escribir en el disco toma unos milisegundos; nadie recarga antes.
+  await page.waitForTimeout(50);
   await page.reload();
   await expect(page.getByLabel('Nombre del mueble')).toHaveValue('Lavadero');
   await page.getByRole('button', { name: 'Alto de cocina' }).click();
@@ -101,7 +106,7 @@ test('conserva el proyecto con varios muebles al recargar', async ({ page }) => 
 
 test('los parámetros editados cambian las medidas; los inválidos no', async ({ page }) => {
   await empezar(page);
-  await menu(page, /Configuración|Ajustes/);
+  await irAConfiguracion(page);
   await page.getByLabel('Encimera').fill('20');
   await page.getByLabel('Zócalo o patas').fill('abc');
   await expect(page.getByText('No es un valor válido. Se sigue usando 100.')).toBeVisible();
@@ -111,9 +116,9 @@ test('los parámetros editados cambian las medidas; los inválidos no', async ({
 
 test('agrega un material y lo usa', async ({ page }) => {
   await empezar(page);
-  await menu(page, /Configuración|Ajustes/);
+  await irAConfiguracion(page);
   await page.getByRole('button', { name: 'Agregar material' }).click();
-  await page.getByLabel('Nombre').fill('Tablero de prueba');
+  await page.getByLabel('Nombre', { exact: true }).fill('Tablero de prueba');
   await page.getByLabel('Espesor', { exact: true }).fill('15');
   await menu(page, /Configurar mueble|Mueble/);
   await page.getByLabel('Cuerpo', { exact: true }).selectOption({ label: 'Tablero de prueba 15 mm · Blanco' });
@@ -144,7 +149,7 @@ test('un archivo con otra configuración pregunta antes de reemplazar la propia'
   const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Descargar Proyecto 1' }).click();
   const ruta = await (await descarga).path();
-  await menu(page, /Configuración|Ajustes/);
+  await irAConfiguracion(page);
   await page.getByLabel('Encimera').fill('20');
   await menu(page, /Inicio/);
   await page.getByLabel('Archivo de proyecto').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: await readFile(ruta) });
@@ -177,7 +182,7 @@ test('eliminar pide confirmación', async ({ page }) => {
 
 test('ninguna pantalla se desborda a lo ancho', async ({ page }) => {
   await empezar(page);
-  for (const pantalla of ['inicio', 'configurar', 'piezas', 'plano', 'herrajes', 'configuracion']) {
+  for (const pantalla of ['inicio', 'configurar', 'piezas', 'plano', 'herrajes', 'cotizacion', 'configuracion']) {
     await page.goto(`/#${pantalla}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

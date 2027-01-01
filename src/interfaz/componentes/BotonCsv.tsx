@@ -1,6 +1,7 @@
 import { generarCsv } from '../../exportar/csv';
 import { descargar, nombreArchivo } from '../descargar';
-import { useEstado, type MuebleCalculado } from '../estado';
+import type { MuebleCalculado } from '../../costos/herrajes';
+import { useEstado } from '../estado';
 import { Icono } from './Icono';
 import { tieneError } from './ListaIncompleta';
 

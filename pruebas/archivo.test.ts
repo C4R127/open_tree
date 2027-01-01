@@ -5,7 +5,11 @@ import { configuracion } from './ayudas';
 
 const conf = configuracion({ z: 120 });
 const proyecto = { ...crearProyecto('Casa'), muebles: [crearMueble('bajo'), crearMueble('alto')] };
-const conHerrajes = { ...proyecto, herrajes: { bisagra: 7 } };
+const conHerrajes = {
+  ...proyecto,
+  herrajes: { bisagra: 7 },
+  cotizacion: { ...proyecto.cotizacion, cliente: 'Ana', manoObra: 10, ajustes: { margen: 25 }, precios: { bisagra: 4 } },
+};
 const crudo = () => JSON.parse(escribirArchivo(proyecto, conf));
 const leer = (datos: unknown) => leerArchivo(JSON.stringify(datos));
 
@@ -22,6 +26,9 @@ describe('archivo de proyecto', () => {
     const d = crudo();
     for (const m of d.proyecto.muebles) for (const k of ['modulos', 'sistema', 'columnas', 'tubos', 'cajonera', 'cantos', 'vetaCajones']) delete m.opciones[k];
     delete d.proyecto.herrajes;
+    delete d.proyecto.cotizacion;
+    for (const k of ['precios', 'comercial', 'taller']) delete d.configuracion[k];
+    for (const m of d.configuracion.materiales) delete m.precio;
     delete d.configuracion.parametros.techo;
     d.configuracion.materiales = d.configuracion.materiales.filter((m: { tipo: string }) => m.tipo !== 'madera');
     expect(leer(d)).toEqual({ proyecto, configuracion: conf });
@@ -56,6 +63,16 @@ describe('archivo de proyecto', () => {
     ['material sin plancha', () => {
       const d = crudo();
       delete d.configuracion.materiales[0].plancha;
+      return leer(d);
+    }],
+    ['margen de 100 %', () => {
+      const d = crudo();
+      d.configuracion.comercial.margen = 100;
+      return leer(d);
+    }],
+    ['precio de texto', () => {
+      const d = crudo();
+      d.configuracion.precios = { bisagra: '5' };
       return leer(d);
     }],
     ['cantidad de herraje negativa', () => leer({ ...crudo(), proyecto: { ...crudo().proyecto, herrajes: { bisagra: -1 } } })],

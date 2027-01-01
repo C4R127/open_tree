@@ -1,11 +1,15 @@
 import { fichaDe } from '../src/catalogo/muebles';
 import { MATERIALES_INICIALES } from '../src/catalogo/materiales';
+import { COMERCIAL_INICIAL, TALLER_INICIAL } from '../src/catalogo/precios';
 import { PARAMETROS_INICIALES } from '../src/catalogo/parametros';
 import type { Configuracion, Mueble, Opciones, Parametros, Resultado } from '../src/motor/tipos';
 
 export const configuracion = (cambios: Partial<Parametros> = {}): Configuracion => ({
   parametros: { ...PARAMETROS_INICIALES, ...cambios },
   materiales: structuredClone(MATERIALES_INICIALES),
+  precios: {},
+  comercial: { ...COMERCIAL_INICIAL },
+  taller: { ...TALLER_INICIAL },
 });
 
 type Cambios = Partial<Omit<Mueble, 'opciones' | 'medidas' | 'materiales'>> & {
