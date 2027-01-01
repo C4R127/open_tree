@@ -9,7 +9,7 @@ import type { Plano } from '../corte/optimizador';
 import { calcular } from '../motor';
 import type { Configuracion, Mueble, TipoMueble } from '../motor/tipos';
 import {
-  completarConfiguracion, completarProyecto, crearMueble, crearProyecto, duplicarMueble, nuevoId, type DatosCotizacion, type Proyecto,
+  completarConfiguracion, completarProyecto, configuracionDelProyecto, crearMueble, crearProyecto, duplicarMueble, nuevoId, type DatosCotizacion, type MedidaPlancha, type Proyecto,
 } from '../proyecto';
 import { usePlano } from './usePlano';
 
@@ -90,6 +90,14 @@ function crearAcciones(cambiar: (paso: (d: Datos) => Datos) => void) {
     restablecerHerrajes: () => cambiar(enProyecto((p) => ({ ...p, herrajes: {} }))),
     cambiarCotizacion: (cambios: Partial<DatosCotizacion>) =>
       cambiar(enProyecto((p) => ({ ...p, cotizacion: { ...p.cotizacion, ...cambios } }))),
+    /** Medida de plancha solo para este proyecto. Sin medida, vuelve a la de Configuración. */
+    cambiarPlancha: (materialId: string, medida?: MedidaPlancha) =>
+      cambiar(
+        enProyecto((p) => {
+          const { [materialId]: _, ...otras } = p.planchas;
+          return { ...p, planchas: medida ? { ...otras, [materialId]: medida } : otras };
+        }),
+      ),
     /** Cambia el modo de tapacantos en todos los muebles del proyecto. */
     cambiarCantos: (cantos: Mueble['opciones']['cantos']) =>
       cambiar(enProyecto((p) => ({ ...p, muebles: p.muebles.map((m) => ({ ...m, opciones: { ...m.opciones, cantos } })) }))),
@@ -99,7 +107,10 @@ function crearAcciones(cambiar: (paso: (d: Datos) => Datos) => void) {
 
 type Estado = ReturnType<typeof crearAcciones> & {
   proyectos: Proyecto[];
+  /** Con las medidas de plancha del proyecto activo: es la que se usa para calcular. */
   configuracion: Configuracion;
+  /** La que se edita en Configuración, igual para todos los proyectos. */
+  configuracionBase: Configuracion;
   proyecto?: Proyecto;
   /** Muebles del proyecto activo con sus piezas. */
   muebles: MuebleCalculado[];
@@ -180,7 +191,11 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
   );
 
   const proyecto = datos?.proyectos.find((p) => p.id === datos.proyectoId);
-  const configuracion = datos?.configuracion;
+  const configuracionBase = datos?.configuracion;
+  const configuracion = useMemo(
+    () => (proyecto && configuracionBase ? configuracionDelProyecto(proyecto, configuracionBase) : configuracionBase),
+    [proyecto, configuracionBase],
+  );
   const muebles = useMemo(
     () =>
       proyecto && configuracion
@@ -204,7 +219,8 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
       value={{
         ...acciones,
         proyectos: datos.proyectos,
-        configuracion: datos.configuracion,
+        configuracion: configuracion ?? datos.configuracion,
+        configuracionBase: datos.configuracion,
         proyecto,
         muebles,
         actual: muebles.find((m) => m.mueble.id === datos.muebleId) ?? muebles[0],

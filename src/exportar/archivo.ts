@@ -186,6 +186,12 @@ export function leerArchivo(contenido: string): ContenidoArchivo {
       muebles: lista(proyecto.muebles).map(leerMueble),
       herrajes: registro(proyecto.herrajes),
       cotizacion: leerCotizacion(proyecto.cotizacion),
+      planchas: Object.fromEntries(
+        Object.entries(objeto(proyecto.planchas ?? {})).map(([id, valor]) => {
+          const { largo, ancho } = objeto(valor);
+          return [id, { largo: positivo(largo), ancho: positivo(ancho) }];
+        }),
+      ),
     },
     configuracion: leerConfiguracion(datos.configuracion),
   };

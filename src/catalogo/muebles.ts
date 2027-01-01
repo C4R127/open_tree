@@ -65,6 +65,12 @@ export const fichaDe = (tipo: TipoMueble): FichaMueble => MUEBLES.find((m) => m.
 
 export const esDeCocina = (tipo: TipoMueble): boolean => tipo === 'bajo' || tipo === 'alto';
 
+/** Qué materiales de los elegidos lleva el mueble. */
+export function partesQueUsa({ tipo, opciones }: Mueble): (keyof Mueble['materiales'])[] {
+  if (tipo === 'mesa' || (tipo === 'escritorio' && !opciones.cajonera)) return ['cuerpo'];
+  return tipo === 'estante' ? ['cuerpo', 'fondo'] : ['cuerpo', 'frente', 'fondo'];
+}
+
 export function tieneCajones({ tipo, opciones: o }: Mueble): boolean {
   if (tipo === 'bajo') return o.frente === 'cajones';
   if (tipo === 'ropero') return o.cajones > 0;

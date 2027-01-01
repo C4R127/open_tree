@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { esDeCocina, MUEBLES, tieneCajones } from '../../catalogo/muebles';
+import { esDeCocina, MUEBLES, partesQueUsa, tieneCajones } from '../../catalogo/muebles';
 import { esCantidadValida } from '../../motor/numeros';
 import { metrosDeCanto } from '../../motor/cantos';
 import type { Mueble, Opciones } from '../../motor/tipos';
@@ -128,8 +128,9 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
 
   const { opciones, medidas } = mueble;
   const esMesa = mueble.tipo === 'mesa';
-  const usaFondo = !esMesa && (mueble.tipo !== 'escritorio' || opciones.cajonera);
-  const usaFrente = usaFondo && mueble.tipo !== 'estante';
+  const partes = partesQueUsa(mueble);
+  const usaFondo = partes.includes('fondo');
+  const usaFrente = partes.includes('frente');
   const { cuerpo: idCuerpo, frente: idFrente, fondo: idFondo } = mueble.materiales;
   const cuerpo = materiales.find((m) => m.id === mueble.materiales.cuerpo);
   const paraHumedad = materiales.find((m) => m.activo && m.tipo === 'tablero' && m.resisteHumedad && m.espesor === cuerpo?.espesor);

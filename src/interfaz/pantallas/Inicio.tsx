@@ -14,7 +14,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle:
 
 export function PantallaInicio() {
   const estado = useEstado();
-  const { proyectos, configuracion, proyecto: activo } = estado;
+  const { proyectos, configuracionBase: configuracion, proyecto: activo } = estado;
   const entrada = useRef<HTMLInputElement>(null);
   const [nombrando, setNombrando] = useState<Proyecto | 'nuevo'>();
   const [borrando, setBorrando] = useState<Proyecto>();

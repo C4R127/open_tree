@@ -382,3 +382,44 @@ test('la veta de los cajones se elige solo si el frente tiene veta', async ({ pa
   await page.getByRole('button', { name: /Melamina MDP Roble/ }).click();
   await expect(page.locator('figure')).toContainText('las piezas no se giran');
 });
+
+test('plano: la medida de la plancha se cambia solo para el proyecto', async ({ page }) => {
+  await empezar(page, 'Ropero');
+  await menu(page, /Plano/);
+  const fila = page.getByRole('article', { name: 'Melamina MDP Blanco 18 mm' });
+  await expect(fila).toContainText('3 planchas');
+  await fila.getByLabel('Ancho de plancha').fill('1220');
+  await expect(fila).toContainText(/[5-7] planchas/);
+  await expect(page.locator('figcaption')).toContainText('2440 × 1220 mm');
+
+  // La cotización cobra las mismas planchas, y se conserva al recargar.
+  const planchas = (await fila.textContent())!.match(/\d+ planchas/)![0];
+  await page.goto('/#cotizacion');
+  await expect(page.getByRole('row', { name: /^Melamina MDP Blanco 18 mm/ })).toContainText(planchas);
+  await page.waitForTimeout(50);
+  await page.reload();
+  await page.goto('/#plano');
+  await expect(fila.getByLabel('Ancho de plancha')).toHaveValue('1220');
+
+  // Otro proyecto sigue con la medida de Configuración.
+  await menu(page, /Inicio/);
+  await page.getByRole('button', { name: /Cómoda/ }).click();
+  await menu(page, /Plano/);
+  await expect(fila.getByLabel('Ancho de plancha')).toHaveValue('2150');
+});
+
+test('plano: si una pieza no cabe lo explica y se puede corregir ahí mismo', async ({ page }) => {
+  await empezar(page, 'Ropero');
+  await menu(page, /Plano/);
+  const fila = page.getByRole('article', { name: 'Melamina MDP Blanco 18 mm' });
+  await expect(fila).toContainText('3 planchas');
+  await fila.getByLabel('Ancho de plancha').fill('1220');
+  await fila.getByLabel('Largo de plancha').fill('1830');
+  await expect(page.getByText('Lateral: no cabe en la plancha')).toBeVisible();
+  await expect(fila).toContainText('sin calcular');
+  await fila.getByLabel('Largo de plancha').fill('5');
+  await expect(fila).toContainText('No es un valor válido. Se sigue usando 1830.');
+  await fila.getByRole('button', { name: 'Volver a 2440 × 2150 mm' }).click();
+  await expect(fila).toContainText('3 planchas');
+  await expect(page.getByText('no cabe en la plancha')).toBeHidden();
+});

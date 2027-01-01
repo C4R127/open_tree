@@ -3,7 +3,9 @@ import { MUEBLES } from '../src/catalogo/muebles';
 import { leerNumero } from '../src/interfaz/numero';
 import { calcular } from '../src/motor';
 import type { Material, Mueble, Parametros } from '../src/motor/tipos';
-import { cambiarTipo, completarConfiguracion, completarMueble, crearMueble, duplicarMueble } from '../src/proyecto';
+import { calcularPlano } from '../src/corte/optimizador';
+import { calcularCotizacion } from '../src/costos/cotizacion';
+import { cambiarTipo, completarConfiguracion, completarMueble, configuracionDelProyecto, crearMueble, crearProyecto, duplicarMueble } from '../src/proyecto';
 import { configuracion, errores } from './ayudas';
 
 describe('leerNumero', () => {
@@ -70,5 +72,50 @@ describe('muebles del proyecto', () => {
     expect(copia.nombre).toBe('Bajo de cocina (copia)');
     copia.medidas.largo = 1;
     expect(original.medidas.largo).toBe(800);
+  });
+});
+
+describe('planchas propias del proyecto', () => {
+  const base = configuracion();
+  base.materiales.find((m) => m.id === 'mdp-blanco-18')!.precio = 200;
+  const conPlancha = (largo: number, ancho: number, cobro: 'plancha' | 'area' = 'plancha') => {
+    const vacio = crearProyecto('Casa', [crearMueble('ropero')]);
+    const proyecto = {
+      ...vacio,
+      planchas: { 'mdp-blanco-18': { largo, ancho } },
+      cotizacion: { ...vacio.cotizacion, ajustes: { cobro } },
+    };
+    const c = configuracionDelProyecto(proyecto, base);
+    const muebles = proyecto.muebles.map((mueble) => ({ mueble, resultado: calcular(mueble, c) }));
+    const plano = calcularPlano(muebles.map((m) => ({ nombre: m.mueble.nombre, piezas: m.resultado.piezas })), c);
+    return { c, muebles, plano, cotizacion: calcularCotizacion({ proyecto, muebles, plano, configuracion: c }) };
+  };
+  const tablero = (r: ReturnType<typeof conPlancha>) => r.cotizacion.conceptos.find((x) => x.clave === 'material-mdp-blanco-18')!;
+
+  it('con una plancha más chica se compran más, y la cotización las cobra', () => {
+    const chica = conPlancha(2440, 1220);
+    // 12.88 m² de piezas: en planchas de 2.98 m² hacen falta 5 o más.
+    expect(chica.plano.grupos[0]!.planchas.length).toBeGreaterThanOrEqual(5);
+    expect(tablero(chica).cantidad).toBe(chica.plano.grupos[0]!.planchas.length);
+    expect(conPlancha(2440, 2150).plano.grupos[0]!.planchas).toHaveLength(3);
+  });
+  it('el cobro por área usa la plancha del proyecto', () => {
+    const [grande, chica] = [conPlancha(2440, 2150, 'area'), conPlancha(2440, 1220, 'area')];
+    expect(tablero(chica).cantidad / tablero(grande).cantidad).toBeCloseTo(2150 / 1220, 6);
+  });
+  it('si una pieza no cabe lo dice, con la medida útil de esa plancha', () => {
+    const { muebles } = conPlancha(1830, 2440);
+    expect(errores(muebles[0]!.resultado)).toEqual([]);
+    const corta = conPlancha(1830, 1220).muebles[0]!.resultado;
+    expect(errores(corta)).toContain('pieza-no-cabe');
+    expect(corta.avisos.find((a) => a.codigo === 'pieza-no-cabe')!.mensaje).toContain('1810 × 1200');
+  });
+  it('no cambia la configuración ni los demás materiales', () => {
+    const { c } = conPlancha(2440, 1220);
+    expect(base.materiales.find((m) => m.id === 'mdp-blanco-18')!.plancha).toEqual({ largo: 2440, ancho: 2150 });
+    expect(c.materiales.filter((m, i) => m !== base.materiales[i]).map((m) => m.id)).toEqual(['mdp-blanco-18']);
+  });
+  it('sin cambios devuelve la misma configuración', () => {
+    expect(configuracionDelProyecto(crearProyecto('x'), base)).toBe(base);
   });
 });

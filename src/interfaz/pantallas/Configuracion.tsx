@@ -85,7 +85,7 @@ const USOS: Record<Material['tipo'], string> = { tablero: 'Tablero', fondo: 'Fon
 const PLANCHA = { largo: 2440, ancho: 2150 };
 
 export function PantallaConfiguracion() {
-  const { configuracion, cambiarConfiguracion } = useEstado();
+  const { configuracionBase: configuracion, cambiarConfiguracion } = useEstado();
   const { parametros, materiales, precios, comercial, taller } = configuracion;
   const cambiarComercial = (cambios: Partial<typeof comercial>) => cambiarConfiguracion({ ...configuracion, comercial: { ...comercial, ...cambios } });
   const [abierto, setAbierto] = useState<string>();
@@ -198,7 +198,10 @@ export function PantallaConfiguracion() {
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-titulo text-seccion">Materiales</h2>
+          <div>
+            <h2 className="font-titulo text-seccion">Materiales</h2>
+            <p className="text-chico text-tinta-2">La medida de plancha de aquí es la inicial. En Plano de corte puedes cambiarla para un solo proyecto.</p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="boton" onClick={() => setRestablecer('materiales')}>
               <Icono nombre="restart_alt" /> Restablecer materiales

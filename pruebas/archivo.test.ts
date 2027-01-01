@@ -8,6 +8,7 @@ const proyecto = { ...crearProyecto('Casa'), muebles: [crearMueble('bajo'), crea
 const conHerrajes = {
   ...proyecto,
   herrajes: { bisagra: 7 },
+  planchas: { 'mdp-blanco-18': { largo: 2440, ancho: 1830 } },
   cotizacion: { ...proyecto.cotizacion, cliente: 'Ana', manoObra: 10, ajustes: { margen: 25 }, precios: { bisagra: 4 } },
 };
 const crudo = () => JSON.parse(escribirArchivo(proyecto, conf));
@@ -27,6 +28,7 @@ describe('archivo de proyecto', () => {
     for (const m of d.proyecto.muebles) for (const k of ['modulos', 'sistema', 'columnas', 'tubos', 'cajonera', 'cantos', 'vetaCajones']) delete m.opciones[k];
     delete d.proyecto.herrajes;
     delete d.proyecto.cotizacion;
+    delete d.proyecto.planchas;
     for (const k of ['precios', 'comercial', 'taller']) delete d.configuracion[k];
     for (const m of d.configuracion.materiales) delete m.precio;
     delete d.configuracion.parametros.techo;
@@ -75,6 +77,7 @@ describe('archivo de proyecto', () => {
       d.configuracion.precios = { bisagra: '5' };
       return leer(d);
     }],
+    ['medida de plancha en cero', () => leer({ ...crudo(), proyecto: { ...crudo().proyecto, planchas: { x: { largo: 0, ancho: 10 } } } })],
     ['cantidad de herraje negativa', () => leer({ ...crudo(), proyecto: { ...crudo().proyecto, herrajes: { bisagra: -1 } } })],
     ['parámetro de texto', () => {
       const d = crudo();
