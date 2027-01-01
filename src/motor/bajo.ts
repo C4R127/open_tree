@@ -3,6 +3,7 @@ import type { Despiece, FormulaMueble } from './despiece';
 import { calcularFondo } from './fondo';
 import { redondearAbajo } from './numeros';
 import { crearPieza, DELGADO_1_LARGO, GRUESO_4_LADOS, type Contexto } from './piezas';
+import { repartir, serie } from './posicion';
 
 /** Mueble bajo de cocina. Los laterales apoyan sobre patas y el piso va entre ellos. */
 function calcular(ctx: Contexto): Despiece {
@@ -19,34 +20,54 @@ function calcular(ctx: Contexto): Despiece {
 
   const delCuerpo = { grupo: 'cuerpo', material: cuerpo, cantos: DELGADO_1_LARGO } as const;
   const delFrente = { grupo: 'frentes', material: frente, cantos: GRUESO_4_LADOS } as const;
-  const respaldo = calcularFondo(ctx, { alto: Hc - 2, largo: L - 2, altoInterior: Hc - 2 * e });
+  const respaldo = calcularFondo(ctx, { alto: Hc - 2, largo: L - 2, base: z, altoInterior: Hc - 2 * e });
+  const b = fondo.espesor;
+  const zFrente = A - frente.espesor;
 
   const despiece: Despiece = {
     piezas: [
-      crearPieza(ctx, { ...delCuerpo, nombre: 'Lateral', cantidad: 2, largo: Hc, ancho: Pc }),
-      crearPieza(ctx, { ...delCuerpo, nombre: 'Piso', cantidad: 1, largo: Li, ancho: Pc }),
-      crearPieza(ctx, { ...delCuerpo, nombre: 'Amarre superior', cantidad: 2, largo: Li, ancho: 100 }),
+      crearPieza(ctx, { ...delCuerpo, nombre: 'Lateral', largo: Hc, ancho: Pc, orientacion: 'lateral', en: [{ x: 0, y: z, z: b }, { x: L - e, y: z, z: b }] }),
+      crearPieza(ctx, { ...delCuerpo, nombre: 'Piso', largo: Li, ancho: Pc, orientacion: 'horizontal', en: [{ x: e, y: z, z: b }] }),
+      crearPieza(ctx, {
+        ...delCuerpo, nombre: 'Amarre superior', largo: Li, ancho: 100, orientacion: 'horizontal',
+        en: [{ x: e, y: z + Hc - e, z: b + Pc - 100 }, { x: e, y: z + Hc - e, z: b }],
+      }),
       ...(!conCajones && r > 0
-        ? [crearPieza(ctx, { ...delCuerpo, nombre: 'Repisa', cantidad: r, largo: Li - 2, ancho: Pc - 20 })]
+        ? [crearPieza(ctx, {
+            ...delCuerpo, nombre: 'Repisa', largo: Li - 2, ancho: Pc - 20, orientacion: 'horizontal',
+            en: repartir(r, z + e, z + Hc - e, e).map((y) => ({ x: e + 1, y, z: b })),
+          })]
         : []),
       ...respaldo.piezas,
-      crearPieza(ctx, { ...delCuerpo, nombre: 'Zócalo', cantidad: 1, largo: L, ancho: z - 2 }),
+      crearPieza(ctx, {
+        ...delCuerpo, nombre: 'Zócalo', largo: L, ancho: z - 2, orientacion: 'frontalHorizontal',
+        // Retirado del frente para que entren los pies.
+        en: [{ x: 0, y: 0, z: Math.max(0, b + Pc - 50 - e) }],
+      }),
     ],
     avisos: respaldo.avisos,
+    // Piso y dos amarres, con un lateral en cada extremo. El zócalo va clipado a las patas.
+    uniones: 6,
     datos: { Li: redondearAbajo(Li), Pc: redondearAbajo(Pc) },
   };
 
   if (!conCajones) {
     if (n > 0) {
       despiece.piezas.push(
-        crearPieza(ctx, { ...delFrente, nombre: 'Puerta', cantidad: n, largo: Hc - g, ancho: redondearAbajo(L / n) - g }),
+        crearPieza(ctx, {
+          ...delFrente, nombre: 'Puerta', largo: Hc - g, ancho: redondearAbajo(L / n) - g, orientacion: 'frontalVertical',
+          en: serie(n, (i) => ({ x: (i * L) / n + g / 2, y: z + g / 2, z: zFrente })),
+        }),
       );
     }
     return despiece;
   }
 
   const hf = redondearAbajo(Hc / nc) - g;
-  agregarCajones(despiece, ctx, { Wo: Li, Pd: Pc, hf, cantidad: nc, frente: { nombre: 'Frente de cajón', largo: L - g } });
+  agregarCajones(despiece, ctx, {
+    Wo: Li, Pd: Pc, hf, frente: { nombre: 'Frente de cajón', largo: L - g }, zFrente, zCaja: b + Pc,
+    lugares: serie(nc, (i) => ({ x: g / 2, y: z + (i * Hc) / nc + g / 2, hueco: e })),
+  });
   return despiece;
 }
 

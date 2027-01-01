@@ -1,5 +1,5 @@
 import { redondearAbajo } from './numeros';
-import type { Cantos, GrupoPieza, Material, Medidas, Mueble, Parametros, Pieza } from './tipos';
+import type { Cantos, GrupoPieza, Material, Medidas, Mueble, Orientacion, Parametros, Pieza, Punto } from './tipos';
 
 /** Datos ya resueltos con los que trabaja la fórmula de cada mueble. */
 export interface Contexto {
@@ -27,21 +27,34 @@ export const GRUESO_4_LADOS: Cantos = { largo1: 'grueso', largo2: 'grueso', anch
 interface DatosPieza {
   nombre: string;
   grupo: GrupoPieza;
-  /** Unidades por mueble. */
-  cantidad: number;
+  orientacion: Orientacion;
+  /** Dónde va cada unidad. Su número es la cantidad por mueble. */
+  en: Punto[];
   largo: number;
   ancho: number;
   material: Material;
   cantos?: Cantos;
   /** Solo si no es el del material: patas y faldones de la mesa. */
   espesor?: number;
+  /** `largo` si no se indica. */
+  veta?: Pieza['veta'];
 }
 
 const gruesos = (...cantos: Cantos[keyof Cantos][]) => cantos.filter((c) => c === 'grueso').length;
 
+function cantosDe(mueble: Mueble, material: Material, visibles: Cantos): Cantos {
+  if (!material.admiteCanto) return SIN_CANTO;
+  if (mueble.opciones.cantos !== 'todos' || material.tipo === 'fondo') return visibles;
+  const completo = (canto: Cantos[keyof Cantos]) => (canto === 'ninguno' ? 'delgado' : canto);
+  return {
+    largo1: completo(visibles.largo1), largo2: completo(visibles.largo2),
+    ancho1: completo(visibles.ancho1), ancho2: completo(visibles.ancho2),
+  };
+}
+
 export function crearPieza({ mueble, parametros }: Contexto, datos: DatosPieza): Pieza {
   const { nombre, material } = datos;
-  const cantos = material.admiteCanto ? (datos.cantos ?? SIN_CANTO) : SIN_CANTO;
+  const cantos = cantosDe(mueble, material, datos.cantos ?? SIN_CANTO);
   const largo = redondearAbajo(datos.largo);
   const ancho = redondearAbajo(datos.ancho);
   return {
@@ -49,7 +62,7 @@ export function crearPieza({ mueble, parametros }: Contexto, datos: DatosPieza):
     muebleId: mueble.id,
     nombre,
     grupo: datos.grupo,
-    cantidad: datos.cantidad * mueble.cantidad,
+    cantidad: datos.en.length * mueble.cantidad,
     final: { largo, ancho, espesor: datos.espesor ?? material.espesor },
     corte: {
       // El canto pegado en los lados cortos alarga la pieza; el de los largos la ensancha.
@@ -59,5 +72,8 @@ export function crearPieza({ mueble, parametros }: Contexto, datos: DatosPieza):
     cantos,
     materialId: material.id,
     puedeGirar: !material.conVeta,
+    veta: datos.veta ?? 'largo',
+    orientacion: datos.orientacion,
+    posicion: datos.en,
   };
 }

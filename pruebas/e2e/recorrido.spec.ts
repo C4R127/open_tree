@@ -177,7 +177,7 @@ test('eliminar pide confirmación', async ({ page }) => {
 
 test('ninguna pantalla se desborda a lo ancho', async ({ page }) => {
   await empezar(page);
-  for (const pantalla of ['inicio', 'configurar', 'piezas', 'configuracion']) {
+  for (const pantalla of ['inicio', 'configurar', 'piezas', 'plano', 'herrajes', 'configuracion']) {
     await page.goto(`/#${pantalla}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -262,4 +262,118 @@ test('abre lo que se guardó con la versión anterior', async ({ page }) => {
   await expect(page.getByLabel('Cuerpo', { exact: true }).locator('option:checked')).toHaveText('Mi melamina 18 mm · Blanco');
   await page.getByRole('button', { name: 'Mesa', exact: true }).click();
   await expect(page.getByRole('table').first()).toContainText('725 × 70');
+});
+
+test('herrajes: suma el proyecto, guarda las cantidades cambiadas y exporta', async ({ page }) => {
+  await empezar(page, 'Ropero');
+  await page.getByRole('button', { name: 'Agregar mueble' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Bajo de cocina' }).click();
+  await menu(page, /Herrajes/);
+
+  // Ropero 28.234 + bajo 4.616 = 32.85 m netos; con 10 % son 36.14 m.
+  await expect(page.getByRole('row', { name: /Grueso/ })).toContainText('32.85 m');
+  await expect(page.getByRole('row', { name: /Grueso/ })).toContainText('36.14 m');
+  const bisagras = page.getByLabel(/^Cantidad de bisagra/);
+  await expect(bisagras).toHaveValue('24');
+  await expect(page.getByText('5 × 4 = 20')).toBeVisible();
+
+  await bisagras.fill('30');
+  await expect(page.getByRole('button', { name: 'Volver a las sugeridas' })).toBeVisible();
+  await bisagras.fill('1.5');
+  await expect(page.getByText('No es un valor válido. Se sigue usando 30.')).toBeVisible();
+  await bisagras.blur();
+  await page.reload();
+  await expect(bisagras).toHaveValue('30');
+
+  const descarga = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar lista' }).click();
+  const archivo = await descarga;
+  expect(archivo.suggestedFilename()).toBe('proyecto-1-compra.csv');
+  const csv = await readFile(await archivo.path(), 'utf8');
+  expect(csv).toContain('Bisagra,Cazoleta de 35 mm,30,u.');
+  expect(csv).toContain('Canto grueso 2 mm,Blanco,36.14,m');
+
+  await page.getByRole('button', { name: 'Volver a las sugeridas' }).click();
+  await expect(bisagras).toHaveValue('24');
+});
+
+test('herrajes: el modo de tapacantos vale para todo el proyecto', async ({ page }) => {
+  await empezar(page);
+  await menu(page, /Herrajes/);
+  await expect(page.getByRole('row', { name: /Delgado/ })).toContainText('5.91 m');
+  await page.getByRole('button', { name: 'Todos los cantos' }).click();
+  await expect(page.getByRole('row', { name: /Delgado/ })).toContainText('17.51 m');
+  await menu(page, /Configurar mueble|Mueble/);
+  await expect(page.getByLabel('Tapacantos', { exact: true })).toHaveValue('todos');
+});
+
+test('herrajes: avisa si un mueble con errores queda fuera, y si no hay nada que comprar', async ({ page }) => {
+  await empezar(page, 'Mesa');
+  await menu(page, /Herrajes/);
+  await expect(page.getByText('no llevan cantos ni herrajes')).toBeVisible();
+  await menu(page, /Configurar mueble|Mueble/);
+  await page.getByLabel('Largo (L)').fill('');
+  await menu(page, /Herrajes/);
+  await expect(page.getByText('Lista incompleta: «Mesa»')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Exportar lista' })).toBeDisabled();
+});
+
+test('plano: dibuja el ropero en 3 planchas de 18 mm y 3 de fondo', async ({ page }) => {
+  await empezar(page, 'Ropero');
+  await menu(page, /Plano/);
+  await expect(page.getByRole('article').filter({ hasText: 'Melamina MDP Blanco 18 mm' })).toContainText('3 planchas81.8 % usado');
+  await expect(page.getByRole('article').filter({ hasText: 'MDF Blanco 3 mm' })).toContainText('3 planchas');
+
+  // Entre las tres planchas están las 27 piezas de tablero, y el dibujo coincide con la lista.
+  let piezas = 0;
+  for (const n of [1, 2, 3]) {
+    await page.getByRole('button', { name: new RegExp(`^Plancha ${n} `) }).click();
+    const enLista = await page.locator('aside li button').count();
+    expect(await page.locator('figure svg g:has(> title)').count()).toBe(enLista);
+    piezas += enLista;
+  }
+  expect(piezas).toBe(27);
+
+  await page.locator('aside li button').first().click();
+  await expect(page.getByRole('region', { name: 'Pieza elegida' })).toContainText('Medida de corte');
+  await page.getByRole('button', { name: /MDF Blanco 3 mm/ }).click();
+  await expect(page.locator('figcaption')).toContainText('Plancha 1 de 3 · 2440 × 1220 mm');
+});
+
+test('plano: se actualiza con cada cambio y avisa lo que queda fuera', async ({ page }) => {
+  await empezar(page);
+  await page.getByLabel('Cantidad').fill('10');
+  await menu(page, /Plano/);
+  const tablero = page.getByRole('article').filter({ hasText: 'Melamina MDP Blanco 18 mm' });
+  await expect(tablero).not.toContainText('1 plancha');
+  await menu(page, /Configurar mueble|Mueble/);
+  await page.getByLabel('Cantidad').fill('1');
+  await page.getByRole('button', { name: 'Agregar mueble' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Mesa' }).click();
+  await menu(page, /Plano/);
+  await expect(tablero).toContainText('1 plancha');
+  await expect(page.getByText('9 piezas de madera maciza no aparecen aquí')).toBeVisible();
+});
+
+test('plano: funciona aunque el navegador no permita trabajadores', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Worker = class {
+      constructor() {
+        throw new Error('bloqueado');
+      }
+    } as unknown as typeof Worker;
+  });
+  await empezar(page, 'Ropero');
+  await menu(page, /Plano/);
+  await expect(page.getByRole('article').filter({ hasText: 'Melamina MDP Blanco 18 mm' })).toContainText('3 planchas');
+});
+
+test('la veta de los cajones se elige solo si el frente tiene veta', async ({ page }) => {
+  await empezar(page, 'Cómoda');
+  await expect(page.getByLabel('Veta en frentes de cajón')).toBeHidden();
+  await page.getByLabel('Puertas y frentes', { exact: true }).selectOption('mdp-roble-18');
+  await page.getByLabel('Veta en frentes de cajón').selectOption('vertical');
+  await menu(page, /Plano/);
+  await page.getByRole('button', { name: /Melamina MDP Roble/ }).click();
+  await expect(page.locator('figure')).toContainText('las piezas no se giran');
 });

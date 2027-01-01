@@ -3,11 +3,13 @@ import { borrarProyecto, guardarAjuste, guardarProyecto, leerTodo } from '../alm
 import { MATERIALES_INICIALES } from '../catalogo/materiales';
 import { PARAMETROS_INICIALES } from '../catalogo/parametros';
 import type { ContenidoArchivo } from '../exportar/archivo';
+import type { Plano } from '../corte/optimizador';
 import { calcular } from '../motor';
 import type { Configuracion, Mueble, Resultado, TipoMueble } from '../motor/tipos';
 import {
-  completarConfiguracion, completarMueble, crearMueble, crearProyecto, duplicarMueble, nuevoId, type Proyecto,
+  completarConfiguracion, completarProyecto, crearMueble, crearProyecto, duplicarMueble, nuevoId, type Proyecto,
 } from '../proyecto';
+import { usePlano } from './usePlano';
 
 export const CONFIGURACION_INICIAL: Configuracion = {
   parametros: PARAMETROS_INICIALES,
@@ -76,6 +78,18 @@ function crearAcciones(cambiar: (paso: (d: Datos) => Datos) => void) {
         const muebles = siguiente.proyectos.find((p) => p.id === d.proyectoId)?.muebles;
         return { ...siguiente, muebleId: muebles?.at(-1)?.id };
       }),
+    /** Sin cantidad, vuelve a la sugerida. */
+    cambiarHerraje: (id: string, cantidad?: number) =>
+      cambiar(
+        enProyecto((p) => {
+          const { [id]: _, ...otros } = p.herrajes;
+          return { ...p, herrajes: cantidad === undefined ? otros : { ...otros, [id]: cantidad } };
+        }),
+      ),
+    restablecerHerrajes: () => cambiar(enProyecto((p) => ({ ...p, herrajes: {} }))),
+    /** Cambia el modo de tapacantos en todos los muebles del proyecto. */
+    cambiarCantos: (cantos: Mueble['opciones']['cantos']) =>
+      cambiar(enProyecto((p) => ({ ...p, muebles: p.muebles.map((m) => ({ ...m, opciones: { ...m.opciones, cantos } })) }))),
     cambiarConfiguracion: (configuracion: Configuracion) => cambiar((d) => ({ ...d, configuracion })),
   };
 }
@@ -88,6 +102,9 @@ type Estado = ReturnType<typeof crearAcciones> & {
   muebles: MuebleCalculado[];
   /** Mueble que se está configurando. */
   actual?: MuebleCalculado;
+  plano: Plano;
+  /** El plano mostrado es de antes del último cambio. */
+  calculando: boolean;
   /** Falso si el navegador no deja guardar. */
   guarda: boolean;
 };
@@ -114,7 +131,7 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
     };
     leerTodo().then(
       ({ proyectos: guardados, configuracion, proyectoId }) => {
-        const proyectos = guardados.map((p) => ({ ...p, muebles: p.muebles.map(completarMueble) }));
+        const proyectos = guardados.map(completarProyecto);
         const activo = proyectos.find((p) => p.id === proyectoId);
         iniciar({
           proyectos,
@@ -161,6 +178,15 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
     [proyecto, configuracion],
   );
 
+  const solicitud = useMemo(
+    () => ({
+      muebles: muebles.map(({ mueble, resultado }) => ({ nombre: mueble.nombre, piezas: resultado.piezas })),
+      configuracion: configuracion ?? CONFIGURACION_INICIAL,
+    }),
+    [muebles, configuracion],
+  );
+  const { plano, calculando } = usePlano(solicitud);
+
   if (!datos) return null;
   return (
     <ContextoEstado
@@ -171,6 +197,8 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
         proyecto,
         muebles,
         actual: muebles.find((m) => m.mueble.id === datos.muebleId) ?? muebles[0],
+        plano,
+        calculando,
         guarda,
       }}
     >

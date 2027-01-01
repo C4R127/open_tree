@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export const PANTALLAS = ['inicio', 'configurar', 'piezas', 'configuracion'] as const;
+export const PANTALLAS = ['inicio', 'configurar', 'piezas', 'plano', 'herrajes', 'configuracion'] as const;
 export type Pantalla = (typeof PANTALLAS)[number];
 
 const leer = (): Pantalla => PANTALLAS.find((p) => location.hash === `#${p}`) ?? 'inicio';

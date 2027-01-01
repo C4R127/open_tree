@@ -17,6 +17,7 @@ export function describirCantos(cantos: Cantos): string {
 }
 
 export const medida = ({ largo, ancho }: { largo: number; ancho: number }) => `${largo} × ${ancho}`;
+export const metros = (m: number) => `${m.toFixed(2)} m`;
 export const contar = (piezas: Pieza[]) => piezas.reduce((suma, p) => suma + p.cantidad, 0);
 
 interface GrupoMaterial {

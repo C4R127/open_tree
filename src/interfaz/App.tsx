@@ -4,8 +4,10 @@ import type { NombreIcono } from './componentes/iconos';
 import { useEstado } from './estado';
 import { PantallaConfiguracion } from './pantallas/Configuracion';
 import { PantallaConfigurar } from './pantallas/Configurar';
+import { PantallaHerrajes } from './pantallas/Herrajes';
 import { PantallaInicio } from './pantallas/Inicio';
 import { PantallaPiezas } from './pantallas/Piezas';
+import { PantallaPlano } from './pantallas/Plano';
 import { usePantalla, type Pantalla } from './ruta';
 import { contar, plural } from './textos';
 
@@ -13,12 +15,12 @@ const MENU: { pantalla: Pantalla; nombre: string; corto: string; icono: NombreIc
   { pantalla: 'inicio', nombre: 'Inicio', corto: 'Inicio', icono: 'home' },
   { pantalla: 'configurar', nombre: 'Configurar mueble', corto: 'Mueble', icono: 'tune' },
   { pantalla: 'piezas', nombre: 'Piezas', corto: 'Piezas', icono: 'table_rows' },
+  { pantalla: 'plano', nombre: 'Plano de corte', corto: 'Plano', icono: 'dashboard' },
+  { pantalla: 'herrajes', nombre: 'Herrajes y cantos', corto: 'Herrajes', icono: 'hardware' },
   { pantalla: 'configuracion', nombre: 'Configuración', corto: 'Ajustes', icono: 'settings' },
 ];
 
 const PENDIENTES: { nombre: string; icono: NombreIcono }[] = [
-  { nombre: 'Plano de corte', icono: 'dashboard' },
-  { nombre: 'Herrajes y cantos', icono: 'hardware' },
   { nombre: 'Cotización', icono: 'receipt_long' },
 ];
 
@@ -26,12 +28,15 @@ const CONTENIDO: Record<Pantalla, () => React.ReactNode> = {
   inicio: PantallaInicio,
   configurar: PantallaConfigurar,
   piezas: PantallaPiezas,
+  plano: PantallaPlano,
+  herrajes: PantallaHerrajes,
   configuracion: PantallaConfiguracion,
 };
 
 export function App() {
   const pantalla = usePantalla();
-  const { proyecto, muebles, guarda } = useEstado();
+  const { proyecto, muebles, plano, guarda } = useEstado();
+  const planchas = plano.grupos.reduce((suma, g) => suma + g.planchas.length, 0);
   const Contenido = CONTENIDO[pantalla];
   const total = contar(muebles.flatMap((m) => m.resultado.piezas));
 
@@ -45,13 +50,14 @@ export function App() {
       key={destino}
       href={`#${destino}`}
       aria-current={pantalla === destino ? 'page' : undefined}
-      className={`flex items-center gap-3 rounded-sm px-3 py-2 text-etiqueta transition-colors ${
+      className={`flex items-center gap-2 rounded-sm px-3 py-2 text-etiqueta transition-colors ${
         pantalla === destino ? 'bg-primario text-sobre-primario' : 'text-tinta-2 hover:bg-papel-2 hover:text-tinta'
       }`}
     >
       <Icono nombre={icono} />
       <span className="flex-1">{nombre}</span>
       {destino === 'piezas' && total > 0 && <span className="font-mono text-cifra-chica tabular-nums">{total}</span>}
+      {destino === 'plano' && planchas > 0 && <span className="font-mono text-cifra-chica tabular-nums">{planchas} pl.</span>}
     </a>
   );
 
@@ -67,7 +73,7 @@ export function App() {
           <div className="flex flex-col gap-1">
             {MENU.filter((m) => m.pantalla !== 'configuracion').map(enlace)}
             {PENDIENTES.map(({ nombre, icono }) => (
-              <span key={nombre} className="flex items-center gap-3 px-3 py-2 text-etiqueta text-tinta-2">
+              <span key={nombre} className="flex items-center gap-2 px-3 py-2 text-etiqueta text-tinta-2">
                 <Icono nombre={icono} />
                 <span className="flex-1">{nombre}</span>
                 <span title="Próximamente"><Icono nombre="schedule" className="size-4" /><span className="sr-only">Próximamente</span></span>
@@ -75,7 +81,7 @@ export function App() {
             ))}
           </div>
           <div className="flex flex-col gap-1 border-t border-linea pt-4">
-            {enlace(MENU[3]!)}
+            {MENU.filter((m) => m.pantalla === 'configuracion').map(enlace)}
             <span className="px-3 text-chico text-tinta-2">{guarda ? 'Se guarda en este equipo' : 'Sin guardar'}</span>
           </div>
         </nav>
@@ -102,7 +108,7 @@ export function App() {
       </main>
 
       {/* Menú inferior en celular */}
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden">
         {MENU.map(({ pantalla: destino, corto, icono }) => (
           <a
             key={destino}
@@ -113,10 +119,7 @@ export function App() {
             }`}
           >
             <Icono nombre={icono} className="size-[22px]" />
-            <span>
-              {corto}
-              {destino === 'piezas' && total > 0 && <span className="font-mono tabular-nums"> {total}</span>}
-            </span>
+            {corto}
           </a>
         ))}
       </nav>

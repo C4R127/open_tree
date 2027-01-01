@@ -55,6 +55,10 @@ export interface Parametros {
   cd: number;
   /** Refilado de la plancha, por lado. */
   refilado: number;
+  /** Espesor del disco de corte. */
+  disco: number;
+  /** Lado mínimo de un retazo para guardarlo. */
+  retazoMin: number;
   frenteCajonMin: number;
   repisaMax18: number;
   repisaMax15: number;
@@ -80,6 +84,26 @@ export interface Parametros {
   mesaFaldonEspesor: number;
   /** Lo que sobresale la tapa de la mesa, por lado. */
   mesaVuelo: number;
+  /** Porcentaje de canto que se compra de más. */
+  despunte: number;
+  /** Hasta qué alto (mm) y peso (kg) bastan 2, 3 y 4 bisagras. */
+  bisagra2Alto: number;
+  bisagra2Peso: number;
+  bisagra3Alto: number;
+  bisagra3Peso: number;
+  bisagra4Alto: number;
+  bisagra4Peso: number;
+  tornillosPorUnion: number;
+  soportesPorRepisa: number;
+  soportesPorTubo: number;
+  /** Soportes para colgar cada mueble alto. */
+  soportesColgar: number;
+  /** Patas del mueble bajo, y las que lleva si pasa de `patasLimite`. */
+  patas: number;
+  patasLargo: number;
+  patasLimite: number;
+  /** Ancho de frente desde el que lleva dos jaladores. */
+  jaladorLimite: number;
 }
 
 /** Todo lo que el motor necesita saber además del mueble. */
@@ -114,6 +138,10 @@ export interface Opciones {
   cajonera: boolean;
   /** Solo cuenta si se midió el hueco. */
   llegaAlTecho: boolean;
+  /** `todos` agrega canto delgado a los lados que irían sin canto. */
+  cantos: 'visibles' | 'todos';
+  /** Hacia dónde corre la veta en los frentes de cajón. */
+  vetaCajones: 'horizontal' | 'vertical';
 }
 
 export interface Mueble {
@@ -129,6 +157,23 @@ export interface Mueble {
 
 export type GrupoPieza = 'cuerpo' | 'frentes' | 'cajones' | 'fondo';
 
+/** Punto en mm: `x` de izquierda a derecha, `y` hacia arriba y `z` de la pared al frente. */
+export interface Punto {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * Cómo va puesta la pieza, siempre paralela a los ejes:
+ * - `lateral`: de pie y de perfil, como un lateral o un divisor.
+ * - `horizontal`: acostada, como un piso o una repisa.
+ * - `frontalVertical`: de frente, con el largo hacia arriba, como una puerta.
+ * - `frontalHorizontal`: de frente, con el largo a lo ancho del mueble, como un zócalo.
+ * - `costado`: de perfil, con el largo hacia el fondo, como el lateral de un cajón.
+ */
+export type Orientacion = 'lateral' | 'horizontal' | 'frontalVertical' | 'frontalHorizontal' | 'costado';
+
 export interface Pieza {
   id: string;
   muebleId: string;
@@ -141,6 +186,11 @@ export interface Pieza {
   cantos: Cantos;
   materialId: string;
   puedeGirar: boolean;
+  /** Lado de la pieza que sigue la veta de la plancha. */
+  veta: 'largo' | 'ancho';
+  orientacion: Orientacion;
+  /** Esquina izquierda, inferior y trasera de cada unidad, en un solo mueble. */
+  posicion: Punto[];
 }
 
 export interface Aviso {
@@ -150,9 +200,21 @@ export interface Aviso {
   mensaje: string;
 }
 
+export interface Herraje {
+  /** Igual en dos muebles si se compra como un solo artículo. */
+  id: string;
+  nombre: string;
+  detalle: string;
+  /** Ya incluye la cantidad de muebles. */
+  cantidad: number;
+  unidad: 'u.' | 'pares';
+}
+
 export interface Resultado {
   /** Vacía si hay algún error. */
   piezas: Pieza[];
+  /** Cantidades sugeridas. Vacía si hay algún error. */
+  herrajes: Herraje[];
   avisos: Aviso[];
   /** Medidas del mueble terminado, tras descontar holguras. */
   medidas: Medidas;

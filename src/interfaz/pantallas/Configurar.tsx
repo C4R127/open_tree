@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { esDeCocina, MUEBLES } from '../../catalogo/muebles';
+import { esDeCocina, MUEBLES, tieneCajones } from '../../catalogo/muebles';
 import { esCantidadValida } from '../../motor/numeros';
+import { metrosDeCanto } from '../../motor/cantos';
 import type { Mueble, Opciones } from '../../motor/tipos';
 import { cambiarTipo } from '../../proyecto';
 import { OpcionesMueble, resumenOpciones, TITULO_OPCIONES } from '../componentes/OpcionesMueble';
 import { BotonCsv } from '../componentes/BotonCsv';
-import { CampoMaterial, CampoNumero, CampoTexto, Casilla, Segmentos } from '../componentes/campos';
+import { CampoLista, CampoMaterial, CampoNumero, CampoTexto, Casilla, Segmentos } from '../componentes/campos';
 import { DiagramaEjes, type Eje } from '../componentes/DiagramaEjes';
 import { Icono } from '../componentes/Icono';
 import { Acordeon, Avisos, Cabecera, Cifra, Confirmar, Dialogo, Marca } from '../componentes/marco';
 import { TarjetasMueble } from '../componentes/TiposMueble';
+import { Visor } from '../../visor3d/Visor';
 import { useEstado, type MuebleCalculado } from '../estado';
-import { areaPorMaterial, contar, medida, plural } from '../textos';
+import { areaPorMaterial, contar, medida, metros, plural } from '../textos';
 import { SinProyecto } from './SinProyecto';
 
 export function PantallaConfigurar() {
@@ -75,7 +77,7 @@ export function PantallaConfigurar() {
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* La clave reinicia los campos al cambiar de mueble. */}
         <Formulario key={mueble.id} actual={actual} />
-        <Resumen actual={actual} />
+        <Resumen key={`resumen-${mueble.id}`} actual={actual} />
       </div>
 
       {agregando && (
@@ -221,6 +223,27 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
           {usaFondo && (
             <CampoMaterial etiqueta="Fondo" tipo="fondo" materiales={materiales} valor={mueble.materiales.fondo} alCambiar={(id) => material({ fondo: id })} />
           )}
+          {!esMesa && (
+            <CampoLista
+              etiqueta="Tapacantos"
+              ayuda={esDeCocina(mueble.tipo) ? 'En cocina conviene en todos' : undefined}
+              valor={opciones.cantos}
+              alCambiar={(cantos) => opcion({ cantos: cantos as Opciones['cantos'] })}
+            >
+              <option value="visibles">Solo cantos visibles</option>
+              <option value="todos">Todos los cantos, frena la humedad</option>
+            </CampoLista>
+          )}
+          {usaFrente && tieneCajones(mueble) && materiales.find((m) => m.id === idFrente)?.conVeta && (
+            <CampoLista
+              etiqueta="Veta en frentes de cajón"
+              valor={opciones.vetaCajones}
+              alCambiar={(vetaCajones) => opcion({ vetaCajones: vetaCajones as Opciones['vetaCajones'] })}
+            >
+              <option value="horizontal">Horizontal</option>
+              <option value="vertical">Vertical</option>
+            </CampoLista>
+          )}
         </div>
         {esDeCocina(mueble.tipo) && cuerpo && !cuerpo.resisteHumedad && paraHumedad && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-chico text-tinta-2">
@@ -247,9 +270,10 @@ function Formulario({ actual: { mueble, resultado } }: { actual: MuebleCalculado
   );
 }
 
-function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
+function Resumen({ actual }: { actual: MuebleCalculado }) {
   const { configuracion } = useEstado();
-  const { piezas, datos } = resultado;
+  const { piezas, datos } = actual.resultado;
+  const [elegida, setElegida] = useState<string>();
   return (
     <section className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-6">
       <div className="flex items-baseline justify-between gap-3">
@@ -262,11 +286,15 @@ function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
         <p className="panel p-4 text-tinta-2">Corrige los errores marcados para ver las piezas.</p>
       ) : (
         <>
+          <Visor actual={actual} elegida={elegida} alElegir={setElegida} />
           <div className="grid grid-cols-2 gap-2">
             <Cifra etiqueta="Total de piezas" valor={String(contar(piezas))} detalle={plural(piezas.length, 'tipo')} />
             {datos.corredera && <Cifra etiqueta="Corredera" valor={`${datos.corredera} mm`} detalle="1 par por cajón" />}
             {datos.tubo && <Cifra etiqueta="Tubo de colgar" valor={`${datos.tubo.largo} mm`} detalle={plural(datos.tubo.cantidad, 'unidad', 'unidades')} />}
             {datos.luz && <Cifra etiqueta="Luz entre repisas" valor={`${datos.luz} mm`} />}
+            {metrosDeCanto(piezas, configuracion).map((c) => (
+              <Cifra key={`${c.canto}${c.color}`} etiqueta={`Canto ${c.canto} ${c.color.toLowerCase()}`} valor={metros(c.compra)} detalle={`+${configuracion.parametros.despunte} %`} />
+            ))}
             {areaPorMaterial(piezas).map(({ clave, materialId, espesor, area }) => {
               const m = configuracion.materiales.find((x) => x.id === materialId);
               return <Cifra key={clave} etiqueta={`${m?.nombre} ${espesor} mm`} valor={`${area.toFixed(2)} m²`} detalle={m?.color} />;
@@ -283,8 +311,10 @@ function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
               </thead>
               <tbody className="divide-y divide-linea">
                 {piezas.map((p) => (
-                  <tr key={p.id}>
-                    <td className="px-3 py-1.5 text-chico">{p.nombre}</td>
+                  <tr key={p.id} onClick={() => setElegida(p.id)} className={`cursor-pointer ${p.id === elegida ? 'bg-acento-suave' : 'hover:bg-papel-2'}`}>
+                    <td className="px-3 py-1.5 text-chico">
+                      <button type="button" aria-pressed={p.id === elegida} className="rounded-sm text-left">{p.nombre}</button>
+                    </td>
                     <td className="px-2 py-1.5 text-right font-mono text-cifra-chica tabular-nums">{p.cantidad}</td>
                     <td className="px-3 py-1.5 text-right font-mono text-cifra-chica whitespace-nowrap tabular-nums">{medida(p.corte)}</td>
                   </tr>
@@ -294,10 +324,6 @@ function Resumen({ actual: { resultado } }: { actual: MuebleCalculado }) {
           </div>
         </>
       )}
-      <p className="flex gap-2 text-chico text-tinta-2">
-        <Icono nombre="schedule" className="mt-px size-4" />
-        La vista 3D, el número de planchas y los herrajes llegarán en las próximas fases.
-      </p>
     </section>
   );
 }

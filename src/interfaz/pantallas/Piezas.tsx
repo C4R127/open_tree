@@ -3,7 +3,9 @@ import type { GrupoPieza, Material, Pieza } from '../../motor/tipos';
 import { BotonCsv } from '../componentes/BotonCsv';
 import { CampoLista } from '../componentes/campos';
 import { Icono } from '../componentes/Icono';
+import { ListaIncompleta } from '../componentes/ListaIncompleta';
 import { Avisos, Cabecera, Cifra } from '../componentes/marco';
+import { Visor } from '../../visor3d/Visor';
 import { useEstado } from '../estado';
 import { areaPorMaterial, contar, describirCantos, medida, plural } from '../textos';
 import { SinProyecto } from './SinProyecto';
@@ -30,7 +32,6 @@ export function PantallaPiezas() {
   const visibles = muebles.filter((m) => alcance === 'todos' || m.mueble.id === alcance);
   const piezas = visibles.flatMap((m) => m.resultado.piezas);
   const conAvisos = visibles.filter((m) => m.resultado.avisos.length > 0);
-  const conError = visibles.filter((m) => m.resultado.avisos.some((a) => a.nivel === 'error'));
   const filtradas = piezas.filter(
     (p) => (grupo === 'todos' || p.grupo === grupo) && sinTildes(p.nombre).includes(sinTildes(busqueda.trim())),
   );
@@ -38,6 +39,8 @@ export function PantallaPiezas() {
   const materialDe = (p: Pieza) => configuracion.materiales.find((m) => m.id === p.materialId);
   const nombreMueble = (p: Pieza) => muebles.find((m) => m.mueble.id === p.muebleId)?.mueble.nombre;
   const varios = visibles.length > 1;
+  // El modelo es de un solo mueble: el de la pieza elegida o el primero que tenga piezas.
+  const enModelo = visibles.find((m) => m.mueble.id === seleccion?.muebleId) ?? visibles.find((m) => m.resultado.piezas.length > 0);
 
   return (
     <>
@@ -57,11 +60,7 @@ export function PantallaPiezas() {
         </div>
       )}
 
-      {conError.length > 0 && (
-        <p role="alert" className="rounded-sm border border-error bg-error-suave px-3 py-2 text-sobre-error-suave">
-          Lista incompleta: {conError.map((m) => `«${m.mueble.nombre}»`).join(', ')} tiene errores y sus piezas no aparecen.
-        </p>
-      )}
+      <ListaIncompleta muebles={visibles} falta="sus piezas no aparecen" />
       {conAvisos.map(({ mueble, resultado }) => (
         <section key={mueble.id} aria-label={`Avisos de ${mueble.nombre}`} className="flex flex-col gap-1">
           {varios && <h2 className="text-etiqueta">{mueble.nombre}</h2>}
@@ -116,7 +115,7 @@ export function PantallaPiezas() {
           {filtradas.length === 0 ? (
             <p className="panel p-4">Ninguna pieza coincide con el filtro.</p>
           ) : (
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
               <div className="panel hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left">
                   <thead className="border-b border-linea bg-papel-2 text-etiqueta-chica text-tinta-2">
@@ -158,9 +157,11 @@ export function PantallaPiezas() {
               {/* En celular, cada pieza es una tarjeta */}
               <ul className="flex flex-col gap-2 md:hidden">
                 {filtradas.map((p) => (
-                  <li key={p.id} className="panel flex flex-col gap-2 p-3">
+                  <li key={p.id} className={`panel flex flex-col gap-2 p-3 ${p.id === seleccion?.id ? 'border-acento bg-acento-suave' : ''}`}>
                     <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="font-titulo text-titulo">{p.nombre}</h3>
+                      <h3 className="font-titulo text-titulo">
+                        <button type="button" aria-pressed={p.id === seleccion?.id} className="min-h-8 rounded-sm text-left" onClick={() => setElegida(p.id)}>{p.nombre}</button>
+                      </h3>
                       <span className="shrink-0 rounded-xs bg-acento-suave px-2 py-0.5 font-mono text-cifra-chica text-sobre-acento-suave">{plural(p.cantidad, 'unidad', 'unidades')}</span>
                     </div>
                     {varios && <p className="text-chico text-tinta-2">{nombreMueble(p)}</p>}
@@ -169,7 +170,11 @@ export function PantallaPiezas() {
                 ))}
               </ul>
 
-              <aside className="panel hidden p-4 xl:sticky xl:top-6 xl:block" aria-label="Pieza elegida" aria-live="polite">
+              {/* En celular, el modelo va antes que la lista */}
+              <div className="order-first flex min-w-0 flex-col gap-3 xl:sticky xl:top-6 xl:order-none">
+              {enModelo && varios && <p className="text-etiqueta">{enModelo.mueble.nombre}</p>}
+              {enModelo && <Visor key={enModelo.mueble.id} actual={enModelo} elegida={seleccion?.id} alElegir={setElegida} />}
+              <aside className="panel hidden p-4 xl:block" aria-label="Pieza elegida" aria-live="polite">
                 {seleccion ? (
                   <div className="flex flex-col gap-3">
                     <h2 className="flex items-center justify-between gap-2 border-b border-linea pb-2 font-titulo text-titulo">
@@ -179,9 +184,10 @@ export function PantallaPiezas() {
                     <Detalle pieza={seleccion} material={materialDe(seleccion)} />
                   </div>
                 ) : (
-                  <p className="text-chico text-tinta-2">Elige una pieza de la tabla para ver su detalle.</p>
+                  <p className="text-chico text-tinta-2">Elige una pieza de la tabla para ver su detalle y ubicarla en el modelo.</p>
                 )}
               </aside>
+              </div>
             </div>
           )}
           <p className="text-chico text-tinta-2">

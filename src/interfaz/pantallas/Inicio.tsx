@@ -117,7 +117,7 @@ export function PantallaInicio() {
       </section>
 
       <p className="text-chico text-tinta-2">
-        Próximamente: plano de corte, herrajes y metros de canto, vista 3D, cotización y PDF.
+        Próximamente: cotización y PDF.
       </p>
 
       {nombrando && (
