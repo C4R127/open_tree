@@ -12,8 +12,9 @@ import { Icono } from '../componentes/Icono';
 import { Acordeon, Avisos, Cabecera, Cifra, Confirmar, Dialogo, Marca } from '../componentes/marco';
 import { TarjetasMueble } from '../componentes/TiposMueble';
 import { Visor } from '../../visor3d/Visor';
-import { useEstado, type MuebleCalculado } from '../estado';
-import { areaPorMaterial, contar, medida, metros, plural } from '../textos';
+import type { MuebleCalculado } from '../../costos/herrajes';
+import { useEstado } from '../estado';
+import { areaPorMaterial, contar, medida, metros, plural } from '../../textos';
 import { SinProyecto } from './SinProyecto';
 
 export function PantallaConfigurar() {

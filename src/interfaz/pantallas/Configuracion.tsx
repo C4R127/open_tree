@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { MATERIALES_INICIALES } from '../../catalogo/materiales';
 import { PARAMETROS_INICIALES } from '../../catalogo/parametros';
+import { PRECIOS } from '../../catalogo/precios';
 import { esCantidadValida } from '../../motor/numeros';
 import type { Material, Parametros } from '../../motor/tipos';
 import { nuevoId } from '../../proyecto';
-import { CampoLista, CampoNumero, CampoTexto, Casilla, nombreMaterial } from '../componentes/campos';
+import { CamposComerciales } from './Cotizacion';
+import { CampoLista, CampoNumero, CampoTexto, Casilla, nombreMaterial, Segmentos } from '../componentes/campos';
 import { Icono } from '../componentes/Icono';
 import { Cabecera, Confirmar } from '../componentes/marco';
 import { useEstado } from '../estado';
@@ -84,7 +86,8 @@ const PLANCHA = { largo: 2440, ancho: 2150 };
 
 export function PantallaConfiguracion() {
   const { configuracion, cambiarConfiguracion } = useEstado();
-  const { parametros, materiales } = configuracion;
+  const { parametros, materiales, precios, comercial, taller } = configuracion;
+  const cambiarComercial = (cambios: Partial<typeof comercial>) => cambiarConfiguracion({ ...configuracion, comercial: { ...comercial, ...cambios } });
   const [abierto, setAbierto] = useState<string>();
   const [restablecer, setRestablecer] = useState<'parametros' | 'materiales'>();
 
@@ -94,7 +97,7 @@ export function PantallaConfiguracion() {
   const agregar = () => {
     const nuevo: Material = {
       id: nuevoId(), nombre: 'Material nuevo', color: 'Blanco', tipo: 'tablero', espesor: 18,
-      plancha: PLANCHA, conVeta: false, admiteCanto: true, resisteHumedad: false, densidad: null, activo: true,
+      plancha: PLANCHA, conVeta: false, admiteCanto: true, resisteHumedad: false, densidad: null, precio: 0, activo: true,
     };
     cambiarConfiguracion({ ...configuracion, materiales: [...materiales, nuevo] });
     setAbierto(nuevo.id);
@@ -103,6 +106,63 @@ export function PantallaConfiguracion() {
   return (
     <>
       <Cabecera titulo="Configuración" detalle="Los cambios se aplican al instante a todos tus proyectos. Son valores de partida, no normas: ajústalos a tu taller." />
+
+      <div className="grid items-start gap-3 md:grid-cols-2">
+        <section className="panel flex flex-col gap-3 p-4">
+          <div>
+            <h2 className="font-titulo text-seccion">Tu taller</h2>
+            <p className="text-chico text-tinta-2">Sale en la cotización. Se guarda solo en este equipo.</p>
+          </div>
+          <CampoTexto etiqueta="Nombre del taller" valor={taller.nombre} alCambiar={(nombre) => cambiarConfiguracion({ ...configuracion, taller: { ...taller, nombre } })} />
+          <CampoTexto etiqueta="Contacto" ayuda="Teléfono, correo o dirección" valor={taller.contacto} alCambiar={(contacto) => cambiarConfiguracion({ ...configuracion, taller: { ...taller, contacto } })} />
+        </section>
+        <section className="panel flex flex-col gap-3 p-4">
+          <div>
+            <h2 className="font-titulo text-seccion">Cotización</h2>
+            <p className="text-chico text-tinta-2">Valores iniciales. Cada proyecto puede cambiarlos.</p>
+          </div>
+          <Segmentos
+            etiqueta="Cobro de tableros" valor={comercial.cobro} alCambiar={(cobro) => cambiarComercial({ cobro })}
+            opciones={[['plancha', 'Plancha entera'], ['area', 'Área usada + merma']]}
+          />
+          <CamposComerciales valores={comercial} alCambiar={cambiarComercial} />
+          <div className="grid grid-cols-2 gap-3">
+            <CampoTexto etiqueta="Plazo" valor={comercial.plazo} alCambiar={(plazo) => cambiarComercial({ plazo })} />
+            <CampoTexto etiqueta="Vigencia" valor={comercial.vigencia} alCambiar={(vigencia) => cambiarComercial({ vigencia })} />
+          </div>
+        </section>
+      </div>
+
+      <section className="flex flex-col gap-3">
+        <div>
+          <h2 className="font-titulo text-seccion">Precios</h2>
+          <p className="text-chico text-tinta-2">Empiezan en cero: carga los de tus proveedores, sin impuesto.</p>
+        </div>
+        <div className="grid items-start gap-3 md:grid-cols-2">
+          <fieldset className="panel p-4">
+            <legend className="contents"><span className="font-titulo text-titulo">Materiales</span></legend>
+            <div className="mt-3 flex flex-col gap-3">
+              {materiales.filter((m) => m.activo).map((m) => (
+                <CampoNumero
+                  key={m.id} etiqueta={nombreMaterial(m)} ayuda={m.plancha ? 'Por plancha' : 'Por pie tablar'} unidad={comercial.moneda}
+                  soloValidos esValido={desdeCero} valor={m.precio} alCambiar={(precio) => cambiarMaterial({ ...m, precio })}
+                />
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="panel p-4">
+            <legend className="contents"><span className="font-titulo text-titulo">Cantos y herrajes</span></legend>
+            <div className="mt-3 flex flex-col gap-3">
+              {PRECIOS.map(({ clave, nombre, por }) => (
+                <CampoNumero
+                  key={clave} etiqueta={nombre} ayuda={`Por ${por}`} unidad={comercial.moneda} soloValidos esValido={desdeCero}
+                  valor={precios[clave] ?? 0} alCambiar={(v) => cambiarConfiguracion({ ...configuracion, precios: { ...precios, [clave]: v } })}
+                />
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      </section>
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -167,7 +227,7 @@ export function PantallaConfiguracion() {
                 {!m.activo && <span className="font-mono text-cifra-chica">Desactivado</span>}
                 <Icono nombre="keyboard_arrow_down" className="size-[18px] text-tinta-2 transition-transform group-open:rotate-180" />
               </summary>
-              {abierto === m.id && <EditorMaterial material={m} alCambiar={cambiarMaterial} />}
+              {abierto === m.id && <EditorMaterial material={m} moneda={comercial.moneda} alCambiar={cambiarMaterial} />}
             </details>
           ))}
         </div>
@@ -179,7 +239,7 @@ export function PantallaConfiguracion() {
           mensaje={
             restablecer === 'parametros'
               ? 'Todos los parámetros vuelven a sus valores iniciales y las medidas de tus proyectos se recalculan.'
-              : 'Los materiales iniciales vuelven a sus valores de partida. Los que agregaste se conservan.'
+              : 'Los materiales iniciales vuelven a sus valores de partida y su precio se conserva. Los que agregaste no cambian.'
           }
           accion="Restablecer"
           alCerrar={() => setRestablecer(undefined)}
@@ -189,7 +249,10 @@ export function PantallaConfiguracion() {
                 ? { ...configuracion, parametros: PARAMETROS_INICIALES }
                 : {
                     ...configuracion,
-                    materiales: [...MATERIALES_INICIALES, ...materiales.filter((m) => !MATERIALES_INICIALES.some((i) => i.id === m.id))],
+                    materiales: [
+                      ...MATERIALES_INICIALES.map((i) => ({ ...i, precio: materiales.find((m) => m.id === i.id)?.precio ?? 0 })),
+                      ...materiales.filter((m) => !MATERIALES_INICIALES.some((i) => i.id === m.id)),
+                    ],
                   },
             )
           }
@@ -199,7 +262,7 @@ export function PantallaConfiguracion() {
   );
 }
 
-function EditorMaterial({ material: m, alCambiar }: { material: Material; alCambiar: (m: Material) => void }) {
+function EditorMaterial({ material: m, moneda, alCambiar }: { material: Material; moneda: string; alCambiar: (m: Material) => void }) {
   const cambiar = (cambios: Partial<Material>) => alCambiar({ ...m, ...cambios });
   return (
     <div className="flex flex-col gap-3 border-t border-linea bg-fondo p-4">
@@ -229,6 +292,7 @@ function EditorMaterial({ material: m, alCambiar }: { material: Material; alCamb
           esValido={(v) => Number.isNaN(v) || v > 0}
           alCambiar={(v) => cambiar({ densidad: v > 0 ? v : null })}
         />
+        <CampoNumero etiqueta="Precio" ayuda={m.plancha ? 'Por plancha' : 'Por pie tablar'} unidad={moneda} soloValidos esValido={desdeCero} valor={m.precio} alCambiar={(precio) => cambiar({ precio })} />
       </div>
       <div className="flex flex-wrap gap-x-5">
         <Casilla etiqueta="Tiene veta" valor={m.conVeta} alCambiar={(conVeta) => cambiar({ conVeta })} />

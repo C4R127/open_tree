@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
 import { Casilla, Segmentos } from '../interfaz/componentes/campos';
-import { medida } from '../interfaz/textos';
-import type { MuebleCalculado } from '../interfaz/estado';
+import { medida } from '../textos';
+import type { MuebleCalculado } from '../costos/herrajes';
 import { VistaPlana } from './VistaPlana';
 import type { VistaPlana as Vista } from './proyeccion';
 

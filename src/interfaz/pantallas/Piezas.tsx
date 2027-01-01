@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import type { GrupoPieza, Material, Pieza } from '../../motor/tipos';
 import { BotonCsv } from '../componentes/BotonCsv';
+import { BotonPdfTaller } from '../componentes/BotonPdf';
 import { CampoLista } from '../componentes/campos';
 import { Icono } from '../componentes/Icono';
 import { ListaIncompleta } from '../componentes/ListaIncompleta';
 import { Avisos, Cabecera, Cifra } from '../componentes/marco';
 import { Visor } from '../../visor3d/Visor';
 import { useEstado } from '../estado';
-import { areaPorMaterial, contar, describirCantos, medida, plural } from '../textos';
+import { areaPorMaterial, contar, describirCantos, medida, plural } from '../../textos';
 import { SinProyecto } from './SinProyecto';
 
 const GRUPOS: [GrupoPieza, string][] = [
@@ -48,6 +49,7 @@ export function PantallaPiezas() {
         titulo="Lista de piezas"
         detalle={`La medida de corte es la que se pide al taller: ya descuenta el canto grueso de ${configuracion.parametros.cg} mm.`}
       >
+        <BotonPdfTaller />
         <BotonCsv muebles={visibles} nombre={varios ? proyecto.nombre : `${proyecto.nombre} ${visibles[0]?.mueble.nombre ?? ''}`} />
       </Cabecera>
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MUEBLES } from '../src/catalogo/muebles';
 import { leerNumero } from '../src/interfaz/numero';
 import { calcular } from '../src/motor';
-import type { Mueble, Parametros } from '../src/motor/tipos';
+import type { Material, Mueble, Parametros } from '../src/motor/tipos';
 import { cambiarTipo, completarConfiguracion, completarMueble, crearMueble, duplicarMueble } from '../src/proyecto';
 import { configuracion, errores } from './ayudas';
 
@@ -56,7 +56,9 @@ describe('muebles del proyecto', () => {
   it('una configuración guardada antes recibe parámetros y materiales nuevos, sin perder los cambios', () => {
     const { techo: _, ...parametros } = { ...configuracion().parametros, z: 150 };
     const materiales = configuracion().materiales.filter((m) => m.tipo !== 'madera').map((m) => ({ ...m, color: 'Gris' }));
-    const c = completarConfiguracion({ parametros: parametros as Parametros, materiales });
+    const sinPrecio = materiales.map(({ precio: _, ...m }) => m as Material);
+    const c = completarConfiguracion({ parametros: parametros as Parametros, materiales: sinPrecio });
+    expect(c).toMatchObject({ precios: {}, comercial: { margen: 30, impuesto: 18, moneda: 'S/' } });
     expect(c.parametros).toMatchObject({ z: 150, techo: 2400 });
     expect(c.materiales.slice(0, materiales.length)).toEqual(materiales);
     expect(c.materiales.some((m) => m.tipo === 'madera')).toBe(true);

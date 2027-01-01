@@ -1,4 +1,4 @@
-import type { MuebleCalculado } from '../estado';
+import type { MuebleCalculado } from '../../costos/herrajes';
 
 export const tieneError = ({ resultado }: MuebleCalculado) => resultado.avisos.some((a) => a.nivel === 'error');
 

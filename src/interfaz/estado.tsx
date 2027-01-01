@@ -2,18 +2,23 @@ import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNod
 import { borrarProyecto, guardarAjuste, guardarProyecto, leerTodo } from '../almacen';
 import { MATERIALES_INICIALES } from '../catalogo/materiales';
 import { PARAMETROS_INICIALES } from '../catalogo/parametros';
+import { COMERCIAL_INICIAL, TALLER_INICIAL } from '../catalogo/precios';
+import type { MuebleCalculado } from '../costos/herrajes';
 import type { ContenidoArchivo } from '../exportar/archivo';
 import type { Plano } from '../corte/optimizador';
 import { calcular } from '../motor';
-import type { Configuracion, Mueble, Resultado, TipoMueble } from '../motor/tipos';
+import type { Configuracion, Mueble, TipoMueble } from '../motor/tipos';
 import {
-  completarConfiguracion, completarProyecto, crearMueble, crearProyecto, duplicarMueble, nuevoId, type Proyecto,
+  completarConfiguracion, completarProyecto, crearMueble, crearProyecto, duplicarMueble, nuevoId, type DatosCotizacion, type Proyecto,
 } from '../proyecto';
 import { usePlano } from './usePlano';
 
 export const CONFIGURACION_INICIAL: Configuracion = {
   parametros: PARAMETROS_INICIALES,
   materiales: MATERIALES_INICIALES,
+  precios: {},
+  comercial: COMERCIAL_INICIAL,
+  taller: TALLER_INICIAL,
 };
 
 interface Datos {
@@ -23,10 +28,6 @@ interface Datos {
   muebleId?: string;
 }
 
-export interface MuebleCalculado {
-  mueble: Mueble;
-  resultado: Resultado;
-}
 
 function crearAcciones(cambiar: (paso: (d: Datos) => Datos) => void) {
   const enProyecto = (paso: (p: Proyecto) => Proyecto) => (d: Datos): Datos => ({
@@ -87,6 +88,8 @@ function crearAcciones(cambiar: (paso: (d: Datos) => Datos) => void) {
         }),
       ),
     restablecerHerrajes: () => cambiar(enProyecto((p) => ({ ...p, herrajes: {} }))),
+    cambiarCotizacion: (cambios: Partial<DatosCotizacion>) =>
+      cambiar(enProyecto((p) => ({ ...p, cotizacion: { ...p.cotizacion, ...cambios } }))),
     /** Cambia el modo de tapacantos en todos los muebles del proyecto. */
     cambiarCantos: (cantos: Mueble['opciones']['cantos']) =>
       cambiar(enProyecto((p) => ({ ...p, muebles: p.muebles.map((m) => ({ ...m, opciones: { ...m.opciones, cantos } })) }))),
@@ -109,6 +112,15 @@ type Estado = ReturnType<typeof crearAcciones> & {
   guarda: boolean;
 };
 
+/** Guarda solo lo que cambió. */
+const guardarCambios = (antes: Datos, ahora: Datos) =>
+  Promise.all([
+    ...ahora.proyectos.filter((p) => !antes.proyectos.includes(p)).map(guardarProyecto),
+    ...antes.proyectos.filter((p) => !ahora.proyectos.some((q) => q.id === p.id)).map((p) => borrarProyecto(p.id)),
+    ahora.configuracion !== antes.configuracion && guardarAjuste('configuracion', ahora.configuracion),
+    ahora.proyectoId !== antes.proyectoId && guardarAjuste('proyectoId', ahora.proyectoId),
+  ]);
+
 const ContextoEstado = createContext<Estado | null>(null);
 
 export function useEstado(): Estado {
@@ -120,13 +132,13 @@ export function useEstado(): Estado {
 export function ProveedorEstado({ children }: { children: ReactNode }) {
   const [datos, setDatos] = useState<Datos>();
   const [guarda, setGuarda] = useState(true);
-  const guardado = useRef<Datos>(undefined);
+  const ultimos = useRef<Datos>(undefined);
 
   useEffect(() => {
     let vigente = true;
     const iniciar = (d: Datos) => {
       if (!vigente) return;
-      guardado.current = d;
+      ultimos.current = d;
       setDatos(d);
     };
     leerTodo().then(
@@ -150,23 +162,22 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Guarda cada cambio al momento, y solo lo que cambió.
-  useEffect(() => {
-    const antes = guardado.current;
-    if (!datos || !antes || antes === datos) return;
-    guardado.current = datos;
-    Promise.all([
-      ...datos.proyectos.filter((p) => !antes.proyectos.includes(p)).map(guardarProyecto),
-      ...antes.proyectos.filter((p) => !datos.proyectos.some((q) => q.id === p.id)).map((p) => borrarProyecto(p.id)),
-      datos.configuracion !== antes.configuracion && guardarAjuste('configuracion', datos.configuracion),
-      datos.proyectoId !== antes.proyectoId && guardarAjuste('proyectoId', datos.proyectoId),
-    ]).then(
-      () => setGuarda(true),
-      () => setGuarda(false),
-    );
-  }, [datos]);
-
-  const acciones = useMemo(() => crearAcciones((paso) => setDatos((d) => d && paso(d))), []);
+  const acciones = useMemo(
+    () =>
+      crearAcciones((paso) => {
+        const antes = ultimos.current;
+        if (!antes) return;
+        const ahora = paso(antes);
+        ultimos.current = ahora;
+        // Se guarda antes de redibujar: así no se pierde lo último si se cierra la página enseguida.
+        guardarCambios(antes, ahora).then(
+          () => setGuarda(true),
+          () => setGuarda(false),
+        );
+        setDatos(ahora);
+      }),
+    [],
+  );
 
   const proyecto = datos?.proyectos.find((p) => p.id === datos.proyectoId);
   const configuracion = datos?.configuracion;

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { esCantidadValida } from '../../motor/numeros';
 import type { Mueble, Opciones, TipoMueble } from '../../motor/tipos';
-import { plural } from '../textos';
+import { plural } from '../../textos';
 import { CampoNumero, Casilla, Segmentos } from './campos';
 
 export const TITULO_OPCIONES: Record<TipoMueble, string> = {

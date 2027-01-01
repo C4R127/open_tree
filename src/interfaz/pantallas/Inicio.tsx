@@ -8,7 +8,7 @@ import { TarjetasMueble } from '../componentes/TiposMueble';
 import { descargar, nombreArchivo } from '../descargar';
 import { useEstado } from '../estado';
 import { irA } from '../ruta';
-import { plural } from '../textos';
+import { plural } from '../../textos';
 
 const fecha = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -70,7 +70,10 @@ export function PantallaInicio() {
 
       {proyectos.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="font-titulo text-seccion">Proyectos guardados</h2>
+          <div>
+            <h2 className="font-titulo text-seccion">Proyectos guardados</h2>
+            <p className="text-chico text-tinta-2">El archivo que descargas de un proyecto incluye tus precios y tu margen: no lo envíes a clientes.</p>
+          </div>
           <ul className="panel divide-y divide-linea">
             {proyectos.toSorted((a, b) => b.modificado - a.modificado).map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
@@ -116,9 +119,6 @@ export function PantallaInicio() {
         />
       </section>
 
-      <p className="text-chico text-tinta-2">
-        Próximamente: cotización y PDF.
-      </p>
 
       {nombrando && (
         <DialogoNombre
@@ -144,7 +144,7 @@ export function PantallaInicio() {
       {porDecidir && (
         <Dialogo titulo="El archivo usa otra configuración" alCerrar={() => setPorDecidir(undefined)}>
           <p>
-            «{porDecidir.proyecto.nombre}» se calculó con otros materiales o parámetros. Con los tuyos, las medidas pueden cambiar.
+            «{porDecidir.proyecto.nombre}» se calculó con otros materiales, parámetros o precios. Con los tuyos, las medidas pueden cambiar.
             Si usas los del archivo, reemplazan tu configuración en todos los proyectos.
           </p>
           <div className="flex flex-col gap-2">

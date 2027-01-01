@@ -1,6 +1,7 @@
 import { MUEBLES } from '../catalogo/muebles';
 import { PARAMETROS_INICIALES } from '../catalogo/parametros';
-import type { Configuracion, Material, Mueble, Opciones, Parametros } from '../motor/tipos';
+import { MARGEN_MAXIMO } from '../catalogo/precios';
+import type { Comercial, Configuracion, Material, Mueble, Opciones, Parametros, Taller } from '../motor/tipos';
 import { completarConfiguracion, completarMueble, type Proyecto } from '../proyecto';
 
 const FORMATO = 'trazado';
@@ -106,6 +107,7 @@ function leerMaterial(valor: unknown): Material {
     admiteCanto: logico(m.admiteCanto),
     resisteHumedad: logico(m.resisteHumedad),
     densidad: m.densidad === null ? null : positivo(m.densidad),
+    precio: numero(m.precio ?? 0, 0),
     activo: logico(m.activo),
   };
 }
@@ -116,11 +118,47 @@ function leerParametros(valor: unknown): Parametros {
   return presentes<Parametros>(objeto(valor), lectores as Record<keyof Parametros, typeof lector>) as Parametros;
 }
 
+const LECTORES_COMERCIAL: { [K in keyof Comercial]: (valor: unknown) => Comercial[K] } = {
+  moneda: texto,
+  cobro: (v) => opcion(v, ['plancha', 'area']),
+  margen: (v) => {
+    const n = numero(v, 0);
+    exigir(n <= MARGEN_MAXIMO);
+    return n;
+  },
+  impuesto: (v) => numero(v, 0),
+  merma: (v) => numero(v, 0),
+  plazo: texto,
+  vigencia: texto,
+};
+
+/** Números desde cero, por clave. */
+const registro = (valor: unknown): Record<string, number> =>
+  Object.fromEntries(Object.entries(objeto(valor ?? {})).map(([clave, v]) => [clave, numero(v, 0)]));
+
+function leerCotizacion(valor: unknown): Proyecto['cotizacion'] {
+  const c = objeto(valor ?? {});
+  const importe = (v: unknown) => numero(v ?? 0, 0);
+  return {
+    ajustes: presentes<Comercial>(objeto(c.ajustes ?? {}), LECTORES_COMERCIAL),
+    precios: registro(c.precios),
+    corte: importe(c.corte),
+    manoObra: importe(c.manoObra),
+    otros: importe(c.otros),
+    numero: texto(c.numero ?? ''),
+    cliente: texto(c.cliente ?? ''),
+    notas: texto(c.notas ?? ''),
+  };
+}
+
 function leerConfiguracion(valor: unknown): Configuracion {
   const configuracion = objeto(valor);
   return completarConfiguracion({
     parametros: leerParametros(configuracion.parametros),
     materiales: lista(configuracion.materiales).map(leerMaterial),
+    precios: registro(configuracion.precios),
+    comercial: presentes<Comercial>(objeto(configuracion.comercial ?? {}), LECTORES_COMERCIAL) as Comercial,
+    taller: presentes<Taller>(objeto(configuracion.taller ?? {}), { nombre: texto, contacto: texto }) as Taller,
   });
 }
 
@@ -146,7 +184,8 @@ export function leerArchivo(contenido: string): ContenidoArchivo {
       nombre: texto(proyecto.nombre),
       modificado: numero(proyecto.modificado),
       muebles: lista(proyecto.muebles).map(leerMueble),
-      herrajes: Object.fromEntries(Object.entries(objeto(proyecto.herrajes ?? {})).map(([id, v]) => [id, numero(v, 0)])),
+      herrajes: registro(proyecto.herrajes),
+      cotizacion: leerCotizacion(proyecto.cotizacion),
     },
     configuracion: leerConfiguracion(datos.configuracion),
   };

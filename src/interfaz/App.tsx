@@ -4,12 +4,13 @@ import type { NombreIcono } from './componentes/iconos';
 import { useEstado } from './estado';
 import { PantallaConfiguracion } from './pantallas/Configuracion';
 import { PantallaConfigurar } from './pantallas/Configurar';
+import { PantallaCotizacion } from './pantallas/Cotizacion';
 import { PantallaHerrajes } from './pantallas/Herrajes';
 import { PantallaInicio } from './pantallas/Inicio';
 import { PantallaPiezas } from './pantallas/Piezas';
 import { PantallaPlano } from './pantallas/Plano';
 import { usePantalla, type Pantalla } from './ruta';
-import { contar, plural } from './textos';
+import { contar, plural } from '../textos';
 
 const MENU: { pantalla: Pantalla; nombre: string; corto: string; icono: NombreIcono }[] = [
   { pantalla: 'inicio', nombre: 'Inicio', corto: 'Inicio', icono: 'home' },
@@ -17,11 +18,8 @@ const MENU: { pantalla: Pantalla; nombre: string; corto: string; icono: NombreIc
   { pantalla: 'piezas', nombre: 'Piezas', corto: 'Piezas', icono: 'table_rows' },
   { pantalla: 'plano', nombre: 'Plano de corte', corto: 'Plano', icono: 'dashboard' },
   { pantalla: 'herrajes', nombre: 'Herrajes y cantos', corto: 'Herrajes', icono: 'hardware' },
+  { pantalla: 'cotizacion', nombre: 'Cotización', corto: 'Precio', icono: 'receipt_long' },
   { pantalla: 'configuracion', nombre: 'Configuración', corto: 'Ajustes', icono: 'settings' },
-];
-
-const PENDIENTES: { nombre: string; icono: NombreIcono }[] = [
-  { nombre: 'Cotización', icono: 'receipt_long' },
 ];
 
 const CONTENIDO: Record<Pantalla, () => React.ReactNode> = {
@@ -30,6 +28,7 @@ const CONTENIDO: Record<Pantalla, () => React.ReactNode> = {
   piezas: PantallaPiezas,
   plano: PantallaPlano,
   herrajes: PantallaHerrajes,
+  cotizacion: PantallaCotizacion,
   configuracion: PantallaConfiguracion,
 };
 
@@ -72,13 +71,6 @@ export function App() {
         <nav aria-label="Principal" className="mt-6 flex flex-1 flex-col justify-between gap-6">
           <div className="flex flex-col gap-1">
             {MENU.filter((m) => m.pantalla !== 'configuracion').map(enlace)}
-            {PENDIENTES.map(({ nombre, icono }) => (
-              <span key={nombre} className="flex items-center gap-2 px-3 py-2 text-etiqueta text-tinta-2">
-                <Icono nombre={icono} />
-                <span className="flex-1">{nombre}</span>
-                <span title="Próximamente"><Icono nombre="schedule" className="size-4" /><span className="sr-only">Próximamente</span></span>
-              </span>
-            ))}
           </div>
           <div className="flex flex-col gap-1 border-t border-linea pt-4">
             {MENU.filter((m) => m.pantalla === 'configuracion').map(enlace)}
@@ -91,10 +83,18 @@ export function App() {
       <div className="flex items-center justify-between gap-3 border-b border-linea bg-papel px-4 py-3 lg:hidden">
         <Logo />
         {proyecto && (
-          <span className="min-w-0 truncate text-chico text-tinta-2">
+          <span className="min-w-0 flex-1 truncate text-right text-chico text-tinta-2">
             {proyecto.nombre} · {plural(proyecto.muebles.length, 'mueble')}
           </span>
         )}
+        <a
+          href="#configuracion"
+          aria-label="Configuración"
+          aria-current={pantalla === 'configuracion' ? 'page' : undefined}
+          className={`-my-1 grid size-10 shrink-0 place-items-center rounded-sm ${pantalla === 'configuracion' ? 'bg-primario text-sobre-primario' : 'text-tinta-2'}`}
+        >
+          <Icono nombre="settings" className="size-[22px]" />
+        </a>
       </div>
 
       <main className="flex min-w-0 flex-col gap-4 p-4 pb-28 lg:p-6">
@@ -109,7 +109,7 @@ export function App() {
 
       {/* Menú inferior en celular */}
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {MENU.map(({ pantalla: destino, corto, icono }) => (
+        {MENU.filter((m) => m.pantalla !== 'configuracion').map(({ pantalla: destino, corto, icono }) => (
           <a
             key={destino}
             href={`#${destino}`}

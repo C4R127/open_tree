@@ -1,9 +1,9 @@
 import type { Material } from '../motor/tipos';
 
-type Base = Omit<Material, 'id' | 'espesor' | 'activo'>;
+type Base = Omit<Material, 'id' | 'espesor' | 'precio' | 'activo'>;
 
 const serie = (prefijo: string, espesores: number[], base: Base): Material[] =>
-  espesores.map((espesor) => ({ ...base, id: `${prefijo}-${espesor}`, espesor, activo: true }));
+  espesores.map((espesor) => ({ ...base, id: `${prefijo}-${espesor}`, espesor, precio: 0, activo: true }));
 
 const MELAMINA = { largo: 2440, ancho: 2150 };
 const CHICA = { largo: 2440, ancho: 1220 };

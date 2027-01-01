@@ -15,6 +15,7 @@ export interface PiezaColocada extends Rectangulo {
   /** Nombre de la pieza, con número si hay varias iguales. */
   nombre: string;
   mueble: string;
+  muebleId: string;
   /** Medida de corte de la pieza, sin importar cómo quedó puesta. */
   corte: { largo: number; ancho: number };
   girada: boolean;
@@ -62,6 +63,7 @@ interface PorColocar {
   id: string;
   nombre: string;
   mueble: string;
+  muebleId: string;
   corte: { largo: number; ancho: number };
   /** Medidas al ponerla sin girar. */
   largo: number;
@@ -135,8 +137,8 @@ function colocar(piezas: PorColocar[], entera: Rectangulo, disco: number, sentid
     const { plancha, indice, girada } = mejor;
     const [libre] = plancha.libres.splice(indice, 1) as [Rectangulo];
     const [largo, ancho] = girada ? [pieza.ancho, pieza.largo] : [pieza.largo, pieza.ancho];
-    const { id, nombre, mueble, corte } = pieza;
-    plancha.piezas.push({ id, nombre, mueble, corte, girada, x: libre.x, y: libre.y, largo, ancho });
+    const { id, nombre, mueble, muebleId, corte } = pieza;
+    plancha.piezas.push({ id, nombre, mueble, muebleId, corte, girada, x: libre.x, y: libre.y, largo, ancho });
     const resto = dividir(libre, largo, ancho, disco, sentido);
     plancha.cortes.push(...resto.cortes);
     plancha.libres.push(...resto.libres);
@@ -199,7 +201,7 @@ export function calcularPlano(muebles: PiezasDelPlano[], { parametros: p, materi
       return Array.from({ length: cantidad }, (_, i): PorColocar => ({
         id: `${pieza.id}:${i + 1}`,
         nombre: cantidad > 1 ? `${pieza.nombre} ${i + 1}` : pieza.nombre,
-        mueble, corte, largo, ancho, puedeGirar,
+        mueble, muebleId: pieza.muebleId, corte, largo, ancho, puedeGirar,
       }));
     });
     const util = areaUtil(material, p);

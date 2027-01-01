@@ -4,11 +4,12 @@ import { MAXIMO_PIEZAS } from '../../corte/optimizador';
 import { areaUtil } from '../../motor/plancha';
 import type { Material } from '../../motor/tipos';
 import { BotonCsv } from '../componentes/BotonCsv';
+import { BotonPdfTaller } from '../componentes/BotonPdf';
 import { DibujoPlancha } from '../componentes/DibujoPlancha';
 import { ListaIncompleta } from '../componentes/ListaIncompleta';
 import { Cabecera, Cifra, Marca } from '../componentes/marco';
 import { useEstado } from '../estado';
-import { medida, plural } from '../textos';
+import { medida, plural } from '../../textos';
 import { SinProyecto } from './SinProyecto';
 
 const nombreGrupo = (g: GrupoPlano, m?: Material) => `${m?.nombre} ${m?.color} ${g.espesor} mm`;
@@ -45,6 +46,7 @@ export function PantallaPlano() {
         marca={<Marca>Disco {p.disco} mm</Marca>}
         detalle={`Junta todos los muebles del proyecto. Cortes de lado a lado, con refilado de ${p.refilado} mm por borde.`}
       >
+        <BotonPdfTaller />
         <BotonCsv muebles={muebles} nombre={proyecto.nombre} />
       </Cabecera>
 
