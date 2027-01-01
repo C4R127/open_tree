@@ -6,8 +6,9 @@ import type { Material } from '../../motor/tipos';
 import { BotonCsv } from '../componentes/BotonCsv';
 import { BotonPdfTaller } from '../componentes/BotonPdf';
 import { DibujoPlancha } from '../componentes/DibujoPlancha';
-import { ListaIncompleta } from '../componentes/ListaIncompleta';
-import { Cabecera, Cifra, Marca } from '../componentes/marco';
+import { ListaIncompleta, tieneError } from '../componentes/ListaIncompleta';
+import { Avisos, Cabecera, Marca } from '../componentes/marco';
+import { PlanchasAComprar } from '../componentes/PlanchasAComprar';
 import { useEstado } from '../estado';
 import { medida, plural } from '../../textos';
 import { SinProyecto } from './SinProyecto';
@@ -51,6 +52,10 @@ export function PantallaPlano() {
       </Cabecera>
 
       <ListaIncompleta muebles={muebles} falta="no entra en el plano" />
+      {muebles.filter(tieneError).map(({ mueble, resultado }) => (
+        <Avisos key={mueble.id} avisos={resultado.avisos.filter((a) => a.nivel === 'error')} />
+      ))}
+      <PlanchasAComprar retazosUtiles={retazosUtiles} />
       {plano.aMedida > 0 && (
         <p className="text-chico text-tinta-2">
           {plural(plano.aMedida, 'pieza')} de madera maciza no {plano.aMedida === 1 ? 'aparece' : 'aparecen'} aquí: se {plano.aMedida === 1 ? 'pide' : 'piden'} a medida.
@@ -64,18 +69,6 @@ export function PantallaPlano() {
         </p>
       ) : (
         <div aria-busy={calculando} className={`flex flex-col gap-4 transition-opacity ${calculando ? 'opacity-60' : ''}`}>
-          <section aria-label="Totales" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {plano.grupos.map((g) => (
-              <Cifra
-                key={g.materialId}
-                etiqueta={nombreGrupo(g, materialDe(g))}
-                valor={g.demasiadas ? '–' : plural(g.planchas.length, 'plancha')}
-                detalle={g.demasiadas ? 'sin calcular' : `${porciento(g.aprovechamiento)} usado`}
-              />
-            ))}
-            <Cifra etiqueta="Retazos útiles" valor={String(retazosUtiles)} detalle={`desde ${p.retazoMin} × ${p.retazoMin} mm`} />
-          </section>
-
           {plano.grupos.length > 1 && (
             <div role="group" aria-label="Material" className="flex flex-wrap gap-1">
               {plano.grupos.map((g) => (

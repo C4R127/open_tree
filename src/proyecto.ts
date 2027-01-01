@@ -13,6 +13,13 @@ export interface Proyecto {
   /** Cantidades de herrajes que el usuario cambió, por id de herraje. */
   herrajes: Record<string, number>;
   cotizacion: DatosCotizacion;
+  /** Medida de la plancha donde se cortará este proyecto, si no es la de Configuración. Por id de material. */
+  planchas: Record<string, MedidaPlancha>;
+}
+
+export interface MedidaPlancha {
+  largo: number;
+  ancho: number;
 }
 
 export interface DatosCotizacion {
@@ -44,6 +51,7 @@ export const crearProyecto = (nombre: string, muebles: Mueble[] = []): Proyecto 
   muebles,
   herrajes: {},
   cotizacion: COTIZACION_VACIA,
+  planchas: {},
 });
 
 export function crearMueble(tipo: TipoMueble): Mueble {
@@ -96,7 +104,17 @@ export const completarProyecto = (proyecto: Proyecto): Proyecto => ({
   muebles: proyecto.muebles.map(completarMueble),
   herrajes: proyecto.herrajes ?? {},
   cotizacion: { ...COTIZACION_VACIA, ...proyecto.cotizacion },
+  planchas: proyecto.planchas ?? {},
 });
+
+/** La configuración con las medidas de plancha de este proyecto. */
+export function configuracionDelProyecto({ planchas }: Proyecto, configuracion: Configuracion): Configuracion {
+  if (!Object.keys(planchas).length) return configuracion;
+  return {
+    ...configuracion,
+    materiales: configuracion.materiales.map((m) => (m.plancha && planchas[m.id] ? { ...m, plancha: planchas[m.id]! } : m)),
+  };
+}
 
 /** Una configuración guardada en una versión anterior recibe los parámetros y materiales nuevos. */
 export const completarConfiguracion = ({

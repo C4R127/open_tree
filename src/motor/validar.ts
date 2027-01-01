@@ -82,7 +82,7 @@ export function validarPiezas(piezas: Pieza[], ctx: Contexto): Aviso[] {
     avisos.push(
       error('pieza-no-cabe', `${pieza.nombre}: no cabe en la plancha`,
         `Mide ${pieza.corte.largo} × ${pieza.corte.ancho} mm y ${material.nombre} ${material.espesor} mm deja ${util.largo} × ${util.ancho} mm útiles` +
-          `${material.conVeta ? ', sin poder girarla por la veta' : ''}.`),
+          `${material.conVeta ? ', sin poder girarla por la veta' : ''}. Si tu plancha es más grande, cambia su medida en Plano de corte.`),
     );
   }
 

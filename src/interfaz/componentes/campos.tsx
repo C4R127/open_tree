@@ -90,8 +90,13 @@ export function CampoNumero({
           }}
         />
         <span id={`${id}-unidad`} className="pointer-events-none absolute right-3 font-mono text-cifra-chica text-tinta-2">{unidad}</span>
+        {mensaje && (
+          // Flota: si empujara la página, al desaparecer movería el botón que se está pulsando.
+          <span id={`${id}-error`} className="absolute top-full right-0 left-0 z-10 mt-1 rounded-sm border border-error bg-papel px-2 py-1 text-chico text-error">
+            No es un valor válido. Se sigue usando {aTexto(valor)}.
+          </span>
+        )}
       </span>
-      {mensaje && <span id={`${id}-error`} className="text-chico text-error">No es un valor válido. Se sigue usando {aTexto(valor)}.</span>}
     </div>
   );
 }
